@@ -20,7 +20,7 @@
     * { -webkit-tap-highlight-color: transparent; }
     .hour-row { height: 60px; }
     .event-card { transition: all 0.2s ease-in-out; }
-    .event-card:hover { z-index: 30 !important; filter: brightness(0.95); }
+    .event-card:hover { z-index: 40 !important; filter: brightness(0.95); }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -885,6 +885,7 @@
       reservations: [],
       currentDate: new Date(),
       currentView: 'day',
+      weekSubView: localStorage.getItem('chromebook_week_subview') || 'classic', // 'classic' (Google Agenda) ou 'list' (Colunas de Cartões)
       filterQuery: "",
       selectedBookingId: null,
       dbConnected: false
@@ -967,11 +968,9 @@
       ];
     }
 
-    // Verifica se uma data YYYY-MM-DD é feriado nacional, recesso/emenda ou fim de semana bloqueado
     function getHolidayInfo(dateStr) {
       if (!dateStr) return null;
 
-      // 1. Verifica bloqueio de Sábado (6) ou Domingo (0) configurado pelo Admin
       const dateObj = new Date(dateStr + 'T00:00:00');
       if (!isNaN(dateObj)) {
         const dayOfWeek = dateObj.getDay();
@@ -983,12 +982,10 @@
         }
       }
 
-      // 2. Verifica feriado nacional do ano correspondente
       const year = parseInt(dateStr.split('-')[0], 10);
       const national = getNationalHolidaysForYear(year).find(h => h.date === dateStr);
       if (national) return { type: 'Feriado Nacional', name: national.name };
 
-      // 3. Verifica recesso / emenda cadastrado no Painel Admin
       const custom = (STATE.customHolidays || []).find(h => h.date === dateStr);
       if (custom) return { type: 'Recesso / Emenda', name: custom.name };
 
@@ -1016,6 +1013,8 @@
         updateLiveUsageStats();
         if (STATE.currentView === 'day' && formatDateIso(STATE.currentDate) === formatDateIso(new Date())) {
           renderDayGrid(document.getElementById('calendarContainer'), formatDateIso(STATE.currentDate));
+        } else if (STATE.currentView === 'week' && STATE.weekSubView === 'classic') {
+          renderWeekGrid(document.getElementById('calendarContainer'));
         }
       }, 30000);
     });
@@ -1203,7 +1202,6 @@
       updateLiveUsageStats();
     }
 
-    // Preenche os <select> de Sala e Turma exclusivamente com os itens cadastrados da Unidade 1 ou Unidade 2
     function populateUnitSelectOptions(selectedSala = "", selectedTurma = "") {
       const isTablet = STATE.deviceType === 'tablet';
       const unitKey = isTablet ? 'unit2' : 'unit1';
@@ -1221,7 +1219,6 @@
       const salas = [...(STATE.unitsData[unitKey]?.salas || [])];
       const turmas = [...(STATE.unitsData[unitKey]?.turmas || [])];
 
-      // Garante que em caso de edição/duplicação de um valor antigo, ele apareça na lista
       if (selectedSala && !salas.includes(selectedSala)) salas.unshift(selectedSala);
       if (selectedTurma && !turmas.includes(selectedTurma)) turmas.unshift(selectedTurma);
 
@@ -1614,7 +1611,6 @@
       showToast("Lista da unidade atualizada!");
     }
 
-    // Salva configuração de bloqueio de Sábados e Domingos
     function saveWeekendSettings() {
       const sat = document.getElementById('chkBlockSaturday').checked;
       const sun = document.getElementById('chkBlockSunday').checked;
@@ -1628,7 +1624,6 @@
     }
 
     function renderAdminHolidaysTables() {
-      // Atualiza checkboxes de Sábado e Domingo
       const chkSat = document.getElementById('chkBlockSaturday');
       const chkSun = document.getElementById('chkBlockSunday');
       if (chkSat) chkSat.checked = !!STATE.weekendBlock?.saturday;
@@ -1765,7 +1760,6 @@
       const holidayBadge = document.getElementById('holidayWarningBadge');
       const submitBtn = document.getElementById('btnSaveBooking');
 
-      // Verifica se a data escolhida é feriado, recesso ou fim de semana bloqueado
       const holiday = getHolidayInfo(dateStr);
       if (holiday) {
         holidayBadge.innerText = `${holiday.type}: ${holiday.name}`;
@@ -1828,7 +1822,6 @@
       }
     }
 
-    // Abre modal para Novo, Edição ou Duplicação
     function openBookingModal(defaultStart = null, defaultDate = null, bookingToEdit = null, bookingToDuplicate = null) {
       const targetDateCheck = bookingToEdit ? bookingToEdit.date : (defaultDate || formatDateIso(STATE.currentDate));
       const holiday = getHolidayInfo(targetDateCheck);
@@ -1857,7 +1850,6 @@
       else inputDateEl.removeAttribute('min');
 
       if (bookingToEdit) {
-        // Modo Edição
         document.getElementById('modalBookingTitle').innerText = `Editar Agendamento - ${deviceLabel}`;
         document.getElementById('inputEditId').value = bookingToEdit.id;
         document.getElementById('inputProf').value = bookingToEdit.professor;
@@ -1874,7 +1866,6 @@
         recurrenceBox.classList.add('hidden');
 
       } else if (bookingToDuplicate) {
-        // Modo Duplicar Agendamento
         document.getElementById('modalBookingTitle').innerText = `Duplicar Agendamento - ${deviceLabel}`;
         document.getElementById('inputEditId').value = "";
         document.getElementById('inputProf').value = bookingToDuplicate.professor;
@@ -1898,7 +1889,6 @@
         pinHelperEl.innerText = "Defina o PIN de 4 dígitos para esta nova reserva duplicada.";
 
       } else {
-        // Modo Novo Agendamento
         populateUnitSelectOptions();
         recurrenceBox.classList.remove('hidden');
         document.getElementById('inputRecurrenceType').value = 'none';
@@ -2001,7 +1991,6 @@
         return;
       }
 
-      // Verifica feriado / recesso / fim de semana bloqueado na data inicial
       const baseHoliday = getHolidayInfo(baseDate);
       if (!STATE.isAdmin && baseHoliday) {
         alert(`Não é possível agendar em ${new Date(baseDate + 'T00:00:00').toLocaleDateString('pt-BR')} pois é ${baseHoliday.type} (${baseHoliday.name}).`);
@@ -2050,7 +2039,6 @@
       targetDates.forEach(dateStr => {
         const hol = getHolidayInfo(dateStr);
         if (hol && dateStr !== baseDate) {
-          // Pula dias bloqueados futuros automaticamente na recorrência
           return;
         }
         const { maxUsed, isValidTime } = getPeakUsageInInterval(dateStr, startTime, endTime, editId);
@@ -2740,7 +2728,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 12: RENDERIZAÇÃO DAS VISÕES (DIA, SEMANA, LISTA) E USO AO VIVO
+    // MÓDULO 12: RENDERIZAÇÃO DAS VISÕES (DIA, SEMANA [CLÁSSICO/LISTA], LISTA)
     // =========================================================================
     function formatDateIso(dateObj) {
       const y = dateObj.getFullYear();
@@ -2771,6 +2759,13 @@
           ? "flex-1 sm:flex-none px-3 py-1 text-xs font-bold rounded-lg bg-white text-blue-600 shadow-sm border border-slate-200 transition"
           : "flex-1 sm:flex-none px-3 py-1 text-xs font-semibold rounded-lg text-slate-600 transition";
       });
+    }
+
+    // Alterna o sub-modo da visão Semana ('classic' = Grade Google Agenda | 'list' = Colunas de Cartões)
+    function setWeekSubView(mode) {
+      STATE.weekSubView = mode;
+      localStorage.setItem('chromebook_week_subview', mode);
+      renderCurrentView();
     }
 
     function updateLiveUsageStats() {
@@ -3007,7 +3002,9 @@
       return results.map(r => ({ ...r, totalColumns: totalCols }));
     }
 
-    // Visão Semanal (inclui Sábado e Domingo se não estiverem bloqueados)
+    // =========================================================================
+    // VISÃO SEMANAL COM SELETOR DE MODO: CLÁSSICO (GOOGLE AGENDA) OU LISTA
+    // =========================================================================
     function renderWeekGrid(container) {
       const base = new Date(STATE.currentDate.getFullYear(), STATE.currentDate.getMonth(), STATE.currentDate.getDate());
       const dayOfWeek = base.getDay();
@@ -3024,16 +3021,284 @@
         weekDates.push(d);
       }
 
+      const isClassic = STATE.weekSubView === 'classic';
+
+      // Barra de controle do sub-modo da Semana (Clássico vs Lista)
+      const subHeaderHtml = `
+        <div class="bg-white border-b border-slate-200 px-3 md:px-6 py-2 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-[11px] md:text-xs font-bold text-slate-600 flex items-center gap-1.5">
+            <i class="fa-solid fa-calendar-week text-blue-600"></i>
+            Semana: ${weekDates[0].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} a ${weekDates[weekDates.length - 1].toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+          </span>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+            <button type="button" onclick="setWeekSubView('classic')"
+              class="px-2.5 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 ${isClassic ? 'bg-white text-blue-600 shadow-xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}">
+              <i class="fa-solid fa-table-columns"></i> Clássico
+            </button>
+            <button type="button" onclick="setWeekSubView('list')"
+              class="px-2.5 py-1 rounded-md text-[11px] font-bold transition flex items-center gap-1 ${!isClassic ? 'bg-white text-blue-600 shadow-xs border border-slate-200' : 'text-slate-600 hover:text-slate-900'}">
+              <i class="fa-solid fa-list-ul"></i> Lista
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (isClassic) {
+        renderWeekClassicGoogleStyle(container, weekDates, subHeaderHtml);
+      } else {
+        renderWeekListColumnsStyle(container, weekDates, subHeaderHtml);
+      }
+    }
+
+    // MODO SEMANA: CLÁSSICO (IGUAL GOOGLE AGENDA - GRADE HORÁRIA PROPORCIONAL)
+    function renderWeekClassicGoogleStyle(container, weekDates, subHeaderHtml) {
       const now = new Date();
       const todayIso = formatDateIso(now);
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const totalDays = weekDates.length;
+      const gridColsClass = totalDays === 7 ? 'grid-cols-7' : 'grid-cols-5';
+      const minWidthClass = totalDays === 7 ? 'min-w-[920px]' : 'min-w-[720px]';
+      const emoji = STATE.deviceType === 'tablet' ? '📱' : '💻';
+      const totalGridHeightPx = (END_HOUR - START_HOUR) * 60; // 1 minuto = 1px
+
+      let html = `
+        <div class="flex-1 flex flex-col h-full overflow-hidden">
+          ${subHeaderHtml}
+          <div class="flex-1 overflow-auto flex flex-col">
+            <div class="${minWidthClass} flex-1 flex flex-col">
+              <!-- Cabeçalho dos dias da semana -->
+              <div class="sticky top-0 z-30 flex bg-white border-b border-slate-200 shadow-xs">
+                <div class="w-12 md:w-14 bg-slate-50 border-r border-slate-200 shrink-0"></div>
+                <div class="flex-1 grid ${gridColsClass} divide-x divide-slate-200 text-center py-2">
+      `;
+
+      weekDates.forEach(d => {
+        const dStr = formatDateIso(d);
+        const isToday = dStr === todayIso;
+        const hol = getHolidayInfo(dStr);
+        html += `
+          <div class="px-1.5 ${isToday ? 'bg-blue-50/60' : ''}">
+            <div class="uppercase text-[10px] font-bold ${isToday ? 'text-blue-600' : (hol ? 'text-rose-500' : 'text-slate-400')}">
+              ${d.toLocaleDateString('pt-BR', { weekday: 'short' })}
+            </div>
+            <div class="inline-flex items-center justify-center w-6 h-6 mt-0.5 rounded-full text-xs font-extrabold ${isToday ? 'bg-blue-600 text-white shadow-xs' : (hol ? 'text-rose-600' : 'text-slate-800')}">
+              ${d.getDate()}
+            </div>
+            ${hol ? `<div class="text-[9px] font-bold text-rose-600 truncate mt-0.5" title="${hol.name}">${hol.name}</div>` : ''}
+          </div>
+        `;
+      });
+
+      html += `
+                </div>
+              </div>
+
+              <!-- Corpo da Grade Horária Semanal (1 hora = 60px | 1 minuto = 1px) -->
+              <div class="flex relative" style="height: ${totalGridHeightPx}px;">
+                <!-- Coluna de Horas (Esquerda) -->
+                <div class="w-12 md:w-14 bg-slate-50 border-r border-slate-200 shrink-0 text-slate-400 font-mono text-[10px] select-none">
+      `;
+
+      for (let h = START_HOUR; h < END_HOUR; h++) {
+        html += `<div class="h-[60px] border-b border-slate-200 pr-1.5 pt-1 text-right font-semibold">${String(h).padStart(2, '0')}:00</div>`;
+      }
+
+      html += `</div><div class="flex-1 grid ${gridColsClass} divide-x divide-slate-200 relative bg-white">`;
+
+      // Renderiza cada coluna de dia da semana
+      weekDates.forEach(d => {
+        const dateStr = formatDateIso(d);
+        const hol = getHolidayInfo(dateStr);
+        const isToday = dateStr === todayIso;
+        const isPastDay = dateStr < todayIso;
+
+        let dayBookings = STATE.reservations.filter(r => r.date === dateStr);
+        if (STATE.filterQuery) {
+          dayBookings = dayBookings.filter(r =>
+            r.professor.toLowerCase().includes(STATE.filterQuery) ||
+            r.turma.toLowerCase().includes(STATE.filterQuery) ||
+            r.sala.toLowerCase().includes(STATE.filterQuery)
+          );
+        }
+
+        html += `<div class="relative h-full ${isToday ? 'bg-blue-50/15' : ''}">`;
+
+        // Linhas das horas clicáveis / bloqueadas
+        for (let h = START_HOUR; h < END_HOUR; h++) {
+          const slotStartStr = `${String(h).padStart(2, '0')}:00`;
+          const slotStartMin = h * 60;
+          const slotEndMin = (h + 1) * 60;
+          const isHourPast = !STATE.isAdmin && (isPastDay || (isToday && slotEndMin <= nowMinutes));
+
+          if (hol && !STATE.isAdmin) {
+            html += `<div class="h-[60px] border-b border-rose-200/60 holiday-slot" title="${hol.type}: ${hol.name}"></div>`;
+          } else if (isHourPast) {
+            html += `<div class="h-[60px] border-b border-slate-200/60 past-slot" title="Horário encerrado"></div>`;
+          } else {
+            const targetTime = (isToday && slotStartMin < nowMinutes) ? getSmartDefaultTime(dateStr) : slotStartStr;
+            html += `<div onclick="openBookingModal('${targetTime}', '${dateStr}')" class="h-[60px] border-b border-slate-100 hover:bg-blue-50/40 cursor-pointer transition"></div>`;
+          }
+        }
+
+        // Linha vermelha do horário atual no dia de hoje (igual à imagem do Google Agenda)
+        if (isToday) {
+          const startMinutes = START_HOUR * 60;
+          const endMinutes = END_HOUR * 60;
+          const exactMinutes = now.getHours() * 60 + now.getMinutes() + (now.getSeconds() / 60);
+
+          if (exactMinutes > startMinutes && !STATE.isAdmin) {
+            const cappedMinutes = Math.min(exactMinutes, endMinutes);
+            const pastHeightPx = ((cappedMinutes - startMinutes) / 60) * 60;
+            html += `<div class="absolute left-0 right-0 top-0 past-slot pointer-events-none z-10" style="height: ${pastHeightPx}px;"></div>`;
+          }
+          if (exactMinutes >= startMinutes && exactMinutes <= endMinutes) {
+            const topPx = ((exactMinutes - startMinutes) / 60) * 60;
+            html += `
+              <div class="absolute left-0 right-0 border-t-2 border-rose-500 z-30 pointer-events-none" style="top: ${topPx}px;">
+                <span class="block w-2.5 h-2.5 rounded-full bg-rose-500 -ml-1.5 -mt-[6px] shadow-xs"></span>
+              </div>
+            `;
+          }
+        }
+
+        // Posicionamento dos blocos proporcionais ao tempo agendado + cascateamento na sobreposição
+        const eventsWithPos = computeWeekGoogleOverlapLayout(dayBookings);
+
+        eventsWithPos.forEach(item => {
+          const r = item.event;
+          const startMin = timeToMinutes(r.startTime);
+          const endMin = timeToMinutes(r.endTime);
+          const durationMin = Math.max(15, endMin - startMin);
+
+          // Altura exatamente proporcional aos minutos (1 minuto = 1px)
+          const topPx = Math.max(0, ((startMin - START_HOUR * 60) / 60) * 60);
+          const heightPx = Math.max(18, (durationMin / 60) * 60);
+
+          const isEventPast = isPastDay || (isToday && endMin <= nowMinutes);
+          const colorPair = getProfessorColorClasses(r.professor);
+
+          // Cascateamento visual inspirado no Google Agenda (desloca levemente para a direita quando sobreposto)
+          const leftOffsetPct = item.leftPct;
+          const widthPct = item.widthPct;
+          const zIndexVal = 20 + item.column;
+
+          const isVeryShort = heightPx < 36;
+          const isMedium = heightPx >= 36 && heightPx < 62;
+
+          html += `
+            <div onclick="event.stopPropagation(); openDetailsModal('${r.id}')"
+                 title="${r.professor} | ${r.startTime} – ${r.endTime} | ${r.sala} (${r.turma}) | ${r.quantity} un."
+                 class="absolute rounded-md border border-white/90 shadow-sm event-card ${isEventPast ? 'past-event-card' : ''} ${colorPair.bg} text-white cursor-pointer overflow-hidden box-border px-1.5 py-1 leading-tight select-none"
+                 style="top: ${topPx}px; height: ${heightPx}px; left: ${leftOffsetPct}%; width: ${widthPct}%; z-index: ${zIndexVal};">
+              ${isVeryShort ? `
+                <div class="flex items-center justify-between gap-1 text-[10px] font-bold truncate">
+                  <span class="truncate">${r.professor} (${r.startTime})</span>
+                  <span class="bg-white/20 px-1 rounded text-[9px] shrink-0">${emoji}${r.quantity}</span>
+                </div>
+              ` : isMedium ? `
+                <div class="font-bold text-[10px] truncate">${r.professor}</div>
+                <div class="text-[9px] text-white/90 truncate">${r.startTime} – ${r.endTime} • ${emoji} ${r.quantity}</div>
+              ` : `
+                <div class="font-bold text-[11px] leading-snug line-clamp-2">${r.professor}</div>
+                <div class="text-[10px] text-white/95 font-medium mt-0.5">${r.startTime} – ${r.endTime}</div>
+                <div class="text-[9px] text-white/85 mt-0.5 truncate">${r.sala} • ${r.turma}</div>
+                <div class="mt-1 inline-flex items-center gap-1 bg-white/20 text-white font-extrabold text-[9px] px-1.5 py-0.5 rounded">
+                  ${emoji} ${r.quantity} un.
+                </div>
+              `}
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+      });
+
+      html += `</div></div></div></div></div>`;
+      container.innerHTML = html;
+    }
+
+    // Calcula posição e largura estilo Google Agenda quando há eventos simultâneos no mesmo dia
+    function computeWeekGoogleOverlapLayout(events) {
+      if (!events || events.length === 0) return [];
+      const sorted = [...events].sort((a, b) =>
+        timeToMinutes(a.startTime) - timeToMinutes(b.startTime) ||
+        (timeToMinutes(b.endTime) - timeToMinutes(b.startTime)) - (timeToMinutes(a.endTime) - timeToMinutes(a.startTime))
+      );
+
+      // Agrupa eventos que se sobrepõem em clusters
+      const clusters = [];
+      let currentCluster = [];
+      let clusterEnd = -1;
+
+      sorted.forEach(evt => {
+        const s = timeToMinutes(evt.startTime);
+        const e = timeToMinutes(evt.endTime);
+        if (currentCluster.length === 0 || s < clusterEnd) {
+          currentCluster.push(evt);
+          clusterEnd = Math.max(clusterEnd, e);
+        } else {
+          clusters.push(currentCluster);
+          currentCluster = [evt];
+          clusterEnd = e;
+        }
+      });
+      if (currentCluster.length > 0) clusters.push(currentCluster);
+
+      const results = [];
+      clusters.forEach(cluster => {
+        const columns = [];
+        const placedInCluster = [];
+
+        cluster.forEach(evt => {
+          const s = timeToMinutes(evt.startTime);
+          const e = timeToMinutes(evt.endTime);
+          let colIdx = -1;
+          for (let i = 0; i < columns.length; i++) {
+            if (columns[i] <= s) {
+              colIdx = i;
+              columns[i] = e;
+              break;
+            }
+          }
+          if (colIdx === -1) {
+            colIdx = columns.length;
+            columns.push(e);
+          }
+          placedInCluster.push({ event: evt, column: colIdx });
+        });
+
+        const numCols = columns.length;
+        placedInCluster.forEach(item => {
+          if (numCols === 1) {
+            results.push({ event: item.event, column: 0, leftPct: 2, widthPct: 96 });
+          } else {
+            // Cascata estilo Google Agenda: cada coluna avança uma fração e mantém largura legível
+            const step = Math.min(28, 70 / numCols);
+            const leftPct = 2 + (item.column * step);
+            const widthPct = Math.max(32, 96 - leftPct);
+            results.push({ event: item.event, column: item.column, leftPct, widthPct });
+          }
+        });
+      });
+
+      return results;
+    }
+
+    // MODO SEMANA: LISTA (COLUNAS DE CARTÕES POR DIA)
+    function renderWeekListColumnsStyle(container, weekDates, subHeaderHtml) {
+      const now = new Date();
+      const todayIso = formatDateIso(now);
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const totalDaysToShow = weekDates.length;
       const gridColsClass = totalDaysToShow === 7 ? 'grid-cols-7' : 'grid-cols-5';
       const minWidthClass = totalDaysToShow === 7 ? 'min-w-[820px]' : 'min-w-[650px]';
 
       let html = `
-        <div class="flex-1 flex flex-col h-full overflow-x-auto">
-          <div class="${minWidthClass} flex-1 flex flex-col">
-            <div class="grid ${gridColsClass} bg-slate-50 border-b border-slate-200 shrink-0 text-center py-2 font-bold text-xs text-slate-700">
+        <div class="flex-1 flex flex-col h-full overflow-hidden">
+          ${subHeaderHtml}
+          <div class="flex-1 flex flex-col overflow-x-auto">
+            <div class="${minWidthClass} flex-1 flex flex-col">
+              <div class="grid ${gridColsClass} bg-slate-50 border-b border-slate-200 shrink-0 text-center py-2 font-bold text-xs text-slate-700">
       `;
 
       weekDates.forEach(d => {
@@ -3093,11 +3358,11 @@
         html += `</div>`;
       });
 
-      html += `</div></div></div>`;
+      html += `</div></div></div></div>`;
       container.innerHTML = html;
     }
 
-    // Visão em Lista
+    // Visão em Lista (Diária)
     function renderListView(container, dateStr) {
       let filtered = STATE.reservations.filter(r => r.date === dateStr);
       if (STATE.filterQuery) {
