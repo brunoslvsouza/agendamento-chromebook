@@ -39,7 +39,7 @@
       cursor: not-allowed !important;
     }
 
-    /* Estilo visual para dias bloqueados (Feriados, Recessos e Emendas) */
+    /* Estilo visual para dias bloqueados (Feriados, Recessos, Emendas e Fins de Semana) */
     .holiday-slot {
       background-color: rgba(254, 242, 242, 0.75);
       background-image: repeating-linear-gradient(
@@ -120,7 +120,7 @@
 
     <!-- Controles da Visão, Status da Nuvem e Botões Principais -->
     <div class="flex items-center justify-between sm:justify-end space-x-2">
-      <!-- Indicador Discreto de Conexão com o Banco (Nuvem Verde = OK | Nuvem Cortada Vermelha = Offline) -->
+      <!-- Indicador Discreto de Conexão com o Banco -->
       <span id="dbStatusIndicator" class="flex items-center justify-center w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-600 shrink-0 select-none" title="Sem conexão com o banco de dados (Modo Local)">
         <span class="relative inline-flex items-center justify-center">
           <i class="fa-solid fa-cloud text-sm"></i>
@@ -231,30 +231,32 @@
           <input type="text" id="inputProf" required placeholder="Ex: Prof(a). Carlos Silva" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
         </div>
 
-        <!-- Campos de Sala e Turma vinculados às listas da Unidade 1 ou Unidade 2 -->
+        <!-- Campos de Sala e Turma exclusivamente selecionáveis (<select>) por Unidade -->
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="block text-xs font-bold text-slate-600 uppercase">Sala de Aula *</label>
               <span id="unitSalaBadge" class="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 rounded">Unidade 1</span>
             </div>
-            <input type="text" id="inputSala" list="unitSalasList" required placeholder="Selecione ou digite..." class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-            <datalist id="unitSalasList"></datalist>
+            <select id="inputSala" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="" disabled selected>Selecione a sala...</option>
+            </select>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="block text-xs font-bold text-slate-600 uppercase">Turma *</label>
               <span id="unitTurmaBadge" class="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 rounded">Unidade 1</span>
             </div>
-            <input type="text" id="inputTurma" list="unitTurmasList" required placeholder="Selecione ou digite..." class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-            <datalist id="unitTurmasList"></datalist>
+            <select id="inputTurma" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="" disabled selected>Selecione a turma...</option>
+            </select>
           </div>
         </div>
 
         <div>
           <div class="flex justify-between items-center mb-1">
             <label class="block text-xs font-bold text-slate-600 uppercase">Data Inicial *</label>
-            <span id="holidayWarningBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700">Feriado / Recesso</span>
+            <span id="holidayWarningBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700">Data Bloqueada</span>
           </div>
           <input type="date" id="inputDate" required class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
         </div>
@@ -262,11 +264,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Início *</label>
-            <input type="time" id="inputStartTime" list="timeList" required step="60" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <input type="time" id="inputStartTime" list="timeList" required step="60" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Término *</label>
-            <input type="time" id="inputEndTime" list="timeList" required step="60" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <input type="time" id="inputEndTime" list="timeList" required step="60" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
           </div>
         </div>
 
@@ -306,7 +308,7 @@
             </div>
           </div>
           <p id="recurrenceHelpText" class="text-[10px] text-blue-700 font-medium hidden">
-            Feriados e recessos cadastrados serão pulados automaticamente.
+            Feriados, recessos e dias bloqueados serão pulados automaticamente.
           </p>
         </div>
 
@@ -482,7 +484,7 @@
         <div class="flex border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-600 shrink-0 overflow-x-auto">
           <button id="tabAdminConfig" class="px-4 py-3 border-b-2 border-amber-500 text-amber-600 bg-white whitespace-nowrap">Configurações & Unidades</button>
           <button id="tabAdminHolidays" class="px-4 py-3 border-b-2 border-transparent hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5">
-            <i class="fa-solid fa-calendar-xmark text-rose-600"></i> Feriados & Recessos
+            <i class="fa-solid fa-calendar-xmark text-rose-600"></i> Feriados, Recessos & Fins de Semana
           </button>
           <button id="tabAdminList" class="px-4 py-3 border-b-2 border-transparent hover:text-slate-900 whitespace-nowrap">Gerenciar Reservas</button>
           <button id="tabAdminHistory" class="px-4 py-3 border-b-2 border-transparent hover:text-slate-900 whitespace-nowrap flex items-center gap-1.5">
@@ -502,7 +504,7 @@
                   <i class="fa-solid fa-building text-indigo-600"></i> Cadastro de Salas e Turmas por Unidade
                 </h5>
                 <p class="text-xs text-slate-600 mt-0.5">
-                  <strong>Chromebooks</strong> puxam automaticamente os dados da <strong>Unidade 1</strong>. <strong>Tablets</strong> puxam da <strong>Unidade 2</strong>.
+                  Os professores só poderão selecionar as opções cadastradas abaixo. <strong>Chromebooks</strong> usam a <strong>Unidade 1</strong> e <strong>Tablets</strong> usam a <strong>Unidade 2</strong>.
                 </p>
               </div>
 
@@ -622,15 +624,36 @@
             </div>
           </div>
 
-          <!-- ABA 2: FERIADOS NACIONAIS AUTOMÁTICOS & RECESSOS / EMENDAS -->
+          <!-- ABA 2: FERIADOS NACIONAIS, RECESSOS E BLOQUEIO DE FINS DE SEMANA -->
           <div id="panelAdminHolidays" class="hidden space-y-5">
+
+            <!-- Bloqueio de Sábados e Domingos -->
+            <div class="bg-amber-50/80 p-4 rounded-xl border border-amber-200 space-y-3">
+              <h5 class="font-bold text-xs text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-calendar-week text-amber-600"></i> Bloqueio de Fins de Semana
+              </h5>
+              <p class="text-xs text-slate-600">
+                Ative abaixo para bloquear automaticamente todos os sábados e/ou domingos do calendário.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-amber-200 cursor-pointer hover:bg-amber-50/40 transition">
+                  <span class="font-bold text-slate-800">Bloquear Sábados</span>
+                  <input type="checkbox" id="chkBlockSaturday" onchange="saveWeekendSettings()" class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between bg-white p-3 rounded-xl border border-amber-200 cursor-pointer hover:bg-amber-50/40 transition">
+                  <span class="font-bold text-slate-800">Bloquear Domingos</span>
+                  <input type="checkbox" id="chkBlockSunday" onchange="saveWeekendSettings()" class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 cursor-pointer">
+                </label>
+              </div>
+            </div>
+
             <!-- Adicionar Recesso / Emenda Manual -->
             <div class="bg-rose-50/70 p-4 rounded-xl border border-rose-200 space-y-3">
               <h5 class="font-bold text-xs text-rose-900 uppercase tracking-wider flex items-center gap-1.5">
                 <i class="fa-solid fa-calendar-plus text-rose-600"></i> Cadastrar Recesso, Emenda ou Dia Sem Aula
               </h5>
               <p class="text-xs text-slate-600">
-                Os dias cadastrados abaixo (somados aos feriados nacionais automáticos) ficarão bloqueados na agenda e serão pulados em reservas recorrentes.
+                Os dias cadastrados abaixo (somados aos feriados nacionais e fins de semana bloqueados) impedem agendamentos e são pulados nas repetições.
               </p>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                 <input type="date" id="inputCustomHolidayDate" class="px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold">
@@ -852,6 +875,10 @@
       },
       unitsData: JSON.parse(localStorage.getItem('chromebook_units_data')) || DEFAULT_UNITS_DATA,
       customHolidays: JSON.parse(localStorage.getItem('chromebook_custom_holidays')) || [],
+      weekendBlock: JSON.parse(localStorage.getItem('chromebook_weekend_block')) || {
+        saturday: false,
+        sunday: false
+      },
       isAdmin: false,
       allReservations: [],
       historyLogs: JSON.parse(localStorage.getItem('chromebook_history_logs')) || [],
@@ -883,7 +910,6 @@
       { bg: 'bg-indigo-700', border: 'border-indigo-800' }
     ];
 
-    // Gera consistentemente um tom de azul baseado no nome do professor
     function getProfessorColorClasses(profName) {
       if (!profName) return PROFESSOR_BLUE_PALETTE[0];
       const normalized = profName.trim().toLowerCase();
@@ -896,7 +922,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 2: CÁLCULO AUTOMÁTICO DE FERIADOS NACIONAIS + RECESSOS DO ADMIN
+    // MÓDULO 2: FERIADOS NACIONAIS, RECESSOS E BLOQUEIO DE FINS DE SEMANA
     // =========================================================================
     function getEasterDate(year) {
       const a = year % 19;
@@ -941,13 +967,28 @@
       ];
     }
 
-    // Verifica se uma data YYYY-MM-DD é feriado nacional ou recesso/emenda cadastrado
+    // Verifica se uma data YYYY-MM-DD é feriado nacional, recesso/emenda ou fim de semana bloqueado
     function getHolidayInfo(dateStr) {
       if (!dateStr) return null;
+
+      // 1. Verifica bloqueio de Sábado (6) ou Domingo (0) configurado pelo Admin
+      const dateObj = new Date(dateStr + 'T00:00:00');
+      if (!isNaN(dateObj)) {
+        const dayOfWeek = dateObj.getDay();
+        if (dayOfWeek === 6 && STATE.weekendBlock?.saturday) {
+          return { type: 'Fim de Semana Bloqueado', name: 'Sábado sem expediente' };
+        }
+        if (dayOfWeek === 0 && STATE.weekendBlock?.sunday) {
+          return { type: 'Fim de Semana Bloqueado', name: 'Domingo sem expediente' };
+        }
+      }
+
+      // 2. Verifica feriado nacional do ano correspondente
       const year = parseInt(dateStr.split('-')[0], 10);
       const national = getNationalHolidaysForYear(year).find(h => h.date === dateStr);
       if (national) return { type: 'Feriado Nacional', name: national.name };
 
+      // 3. Verifica recesso / emenda cadastrado no Painel Admin
       const custom = (STATE.customHolidays || []).find(h => h.date === dateStr);
       if (custom) return { type: 'Recesso / Emenda', name: custom.name };
 
@@ -1000,14 +1041,12 @@
           historyRef = firebase.database().ref('history_logs');
           settingsRef = firebase.database().ref('settings');
 
-          // Monitora o estado real da conexão com o Firebase
           firebase.database().ref('.info/connected').on('value', (snap) => {
             const isOnline = snap.val() === true;
             STATE.dbConnected = isOnline;
             updateStatusBadge(isOnline);
           });
 
-          // Escuta alterações nas reservas ativas
           dbRef.on('value', (snapshot) => {
             const data = snapshot.val();
             STATE.allReservations = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
@@ -1019,7 +1058,6 @@
             }
           });
 
-          // Escuta o histórico permanente
           historyRef.on('value', (snapshot) => {
             const data = snapshot.val();
             if (data) {
@@ -1029,7 +1067,6 @@
             }
           });
 
-          // Escuta configurações globais (Branding, Estoques, Senha Admin, Unidades e Feriados)
           settingsRef.on('value', (snapshot) => {
             const settings = snapshot.val();
             if (settings) {
@@ -1061,6 +1098,15 @@
               if (settings.customHolidays !== undefined) {
                 STATE.customHolidays = settings.customHolidays || [];
                 localStorage.setItem('chromebook_custom_holidays', JSON.stringify(STATE.customHolidays));
+                if (STATE.isAdmin) renderAdminHolidaysTables();
+                renderCurrentView();
+              }
+              if (settings.weekendBlock !== undefined) {
+                STATE.weekendBlock = {
+                  saturday: !!settings.weekendBlock.saturday,
+                  sunday: !!settings.weekendBlock.sunday
+                };
+                localStorage.setItem('chromebook_weekend_block', JSON.stringify(STATE.weekendBlock));
                 if (STATE.isAdmin) renderAdminHolidaysTables();
                 renderCurrentView();
               }
@@ -1125,7 +1171,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 5: INTERFACE DO USUÁRIO, UNIDADES E STATUS DE CONEXÃO
+    // MÓDULO 5: INTERFACE DO USUÁRIO, UNIDADES (SELECTS) E STATUS DE CONEXÃO
     // =========================================================================
     function getCurrentStock() {
       return STATE.deviceType === 'tablet' ? STATE.totalStockTablet : STATE.totalStockChromebook;
@@ -1150,16 +1196,15 @@
       document.getElementById('displayTotalStock').innerText = getCurrentStock();
       document.getElementById('deviceTypeSelect').value = STATE.deviceType;
 
-      // Atualiza datalists de Salas e Turmas de acordo com a Unidade selecionada
-      populateUnitDatalists();
+      populateUnitSelectOptions();
 
       STATE.reservations = STATE.allReservations.filter(r => (r.deviceType || 'chromebook') === STATE.deviceType);
       renderCurrentView();
       updateLiveUsageStats();
     }
 
-    // Carrega salas e turmas da Unidade 1 (Chromebook) ou Unidade 2 (Tablet) no modal
-    function populateUnitDatalists() {
+    // Preenche os <select> de Sala e Turma exclusivamente com os itens cadastrados da Unidade 1 ou Unidade 2
+    function populateUnitSelectOptions(selectedSala = "", selectedTurma = "") {
       const isTablet = STATE.deviceType === 'tablet';
       const unitKey = isTablet ? 'unit2' : 'unit1';
       const unitLabel = isTablet ? 'Unidade 2' : 'Unidade 1';
@@ -1169,15 +1214,30 @@
       if (unitSalaBadge) unitSalaBadge.innerText = unitLabel;
       if (unitTurmaBadge) unitTurmaBadge.innerText = unitLabel;
 
-      const salasList = document.getElementById('unitSalasList');
-      const turmasList = document.getElementById('unitTurmasList');
-      if (!salasList || !turmasList) return;
+      const salaSelect = document.getElementById('inputSala');
+      const turmaSelect = document.getElementById('inputTurma');
+      if (!salaSelect || !turmaSelect) return;
 
-      const salas = STATE.unitsData[unitKey]?.salas || [];
-      const turmas = STATE.unitsData[unitKey]?.turmas || [];
+      const salas = [...(STATE.unitsData[unitKey]?.salas || [])];
+      const turmas = [...(STATE.unitsData[unitKey]?.turmas || [])];
 
-      salasList.innerHTML = salas.map(s => `<option value="${s}"></option>`).join('');
-      turmasList.innerHTML = turmas.map(t => `<option value="${t}"></option>`).join('');
+      // Garante que em caso de edição/duplicação de um valor antigo, ele apareça na lista
+      if (selectedSala && !salas.includes(selectedSala)) salas.unshift(selectedSala);
+      if (selectedTurma && !turmas.includes(selectedTurma)) turmas.unshift(selectedTurma);
+
+      if (salas.length === 0) {
+        salaSelect.innerHTML = `<option value="" disabled selected>Nenhuma sala cadastrada (${unitLabel})</option>`;
+      } else {
+        salaSelect.innerHTML = `<option value="" disabled ${!selectedSala ? 'selected' : ''}>Selecione a sala...</option>` +
+          salas.map(s => `<option value="${s}" ${s === selectedSala ? 'selected' : ''}>${s}</option>`).join('');
+      }
+
+      if (turmas.length === 0) {
+        turmaSelect.innerHTML = `<option value="" disabled selected>Nenhuma turma cadastrada (${unitLabel})</option>`;
+      } else {
+        turmaSelect.innerHTML = `<option value="" disabled ${!selectedTurma ? 'selected' : ''}>Selecione a turma...</option>` +
+          turmas.map(t => `<option value="${t}" ${t === selectedTurma ? 'selected' : ''}>${t}</option>`).join('');
+      }
     }
 
     function applyBranding(branding) {
@@ -1497,7 +1557,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 7: GESTÃO DE UNIDADES (SALAS/TURMAS) E FERIADOS NO PAINEL ADMIN
+    // MÓDULO 7: GESTÃO DE UNIDADES (SALAS/TURMAS) E FERIADOS / FINS DE SEMANA
     // =========================================================================
     function renderAdminUnitsLists() {
       const renderChips = (unitKey, field, containerId) => {
@@ -1533,7 +1593,7 @@
         STATE.unitsData[unitKey][field].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
         saveUnitsData();
         renderAdminUnitsLists();
-        populateUnitDatalists();
+        populateUnitSelectOptions();
       }
       input.value = "";
       input.focus();
@@ -1543,7 +1603,7 @@
       STATE.unitsData[unitKey][field].splice(index, 1);
       saveUnitsData();
       renderAdminUnitsLists();
-      populateUnitDatalists();
+      populateUnitSelectOptions();
     }
 
     function saveUnitsData() {
@@ -1554,8 +1614,26 @@
       showToast("Lista da unidade atualizada!");
     }
 
-    // Feriados e Recessos no Painel Admin
+    // Salva configuração de bloqueio de Sábados e Domingos
+    function saveWeekendSettings() {
+      const sat = document.getElementById('chkBlockSaturday').checked;
+      const sun = document.getElementById('chkBlockSunday').checked;
+      STATE.weekendBlock = { saturday: sat, sunday: sun };
+      localStorage.setItem('chromebook_weekend_block', JSON.stringify(STATE.weekendBlock));
+      if (STATE.dbConnected && settingsRef) {
+        settingsRef.child('weekendBlock').set(STATE.weekendBlock);
+      }
+      renderCurrentView();
+      showToast("Configuração de fins de semana atualizada!");
+    }
+
     function renderAdminHolidaysTables() {
+      // Atualiza checkboxes de Sábado e Domingo
+      const chkSat = document.getElementById('chkBlockSaturday');
+      const chkSun = document.getElementById('chkBlockSunday');
+      if (chkSat) chkSat.checked = !!STATE.weekendBlock?.saturday;
+      if (chkSun) chkSun.checked = !!STATE.weekendBlock?.sunday;
+
       const currentYear = new Date().getFullYear();
       const yearLabel = document.getElementById('currentYearLabel');
       if (yearLabel) yearLabel.innerText = currentYear;
@@ -1577,7 +1655,7 @@
         if (customs.length === 0) {
           customBody.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-slate-400">Nenhum recesso ou emenda cadastrado.</td></tr>`;
         } else {
-          customBody.innerHTML = customs.map((h, idx) => `
+          customBody.innerHTML = customs.map(h => `
             <tr class="hover:bg-slate-50">
               <td class="p-2.5 font-bold text-rose-700 whitespace-nowrap">${new Date(h.date + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
               <td class="p-2.5 text-slate-700 font-medium">${h.name}</td>
@@ -1687,13 +1765,13 @@
       const holidayBadge = document.getElementById('holidayWarningBadge');
       const submitBtn = document.getElementById('btnSaveBooking');
 
-      // Verifica se a data escolhida é feriado ou recesso
+      // Verifica se a data escolhida é feriado, recesso ou fim de semana bloqueado
       const holiday = getHolidayInfo(dateStr);
       if (holiday) {
         holidayBadge.innerText = `${holiday.type}: ${holiday.name}`;
         holidayBadge.classList.remove('hidden');
         if (!STATE.isAdmin) {
-          badge.innerText = "Data bloqueada (Sem aula)";
+          badge.innerText = "Data bloqueada";
           badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700";
           submitBtn.disabled = true;
           return;
@@ -1708,7 +1786,6 @@
         return;
       }
 
-      // Exceção para edição de agendamento já iniciado
       const existingBooking = editId ? STATE.allReservations.find(r => r.id === editId) : null;
       const isEditingOngoing = existingBooking &&
         existingBooking.date === dateStr &&
@@ -1768,7 +1845,6 @@
       }
 
       document.getElementById('formBooking').reset();
-      populateUnitDatalists();
 
       const recurrenceBox = document.getElementById('recurrenceBox');
       const deviceLabel = STATE.deviceType === 'tablet' ? 'Tablets (Unidade 2)' : 'Chromebooks (Unidade 1)';
@@ -1785,8 +1861,7 @@
         document.getElementById('modalBookingTitle').innerText = `Editar Agendamento - ${deviceLabel}`;
         document.getElementById('inputEditId').value = bookingToEdit.id;
         document.getElementById('inputProf').value = bookingToEdit.professor;
-        document.getElementById('inputSala').value = bookingToEdit.sala;
-        document.getElementById('inputTurma').value = bookingToEdit.turma;
+        populateUnitSelectOptions(bookingToEdit.sala, bookingToEdit.turma);
         inputDateEl.value = bookingToEdit.date;
         document.getElementById('inputStartTime').value = bookingToEdit.startTime;
         document.getElementById('inputEndTime').value = bookingToEdit.endTime;
@@ -1803,10 +1878,8 @@
         document.getElementById('modalBookingTitle').innerText = `Duplicar Agendamento - ${deviceLabel}`;
         document.getElementById('inputEditId').value = "";
         document.getElementById('inputProf').value = bookingToDuplicate.professor;
-        document.getElementById('inputSala').value = bookingToDuplicate.sala;
-        document.getElementById('inputTurma').value = bookingToDuplicate.turma;
+        populateUnitSelectOptions(bookingToDuplicate.sala, bookingToDuplicate.turma);
 
-        // Sugere a data atual selecionada no calendário (ou hoje se for passada)
         const todayIso = formatDateIso(new Date());
         const calDate = formatDateIso(STATE.currentDate);
         inputDateEl.value = (!STATE.isAdmin && calDate < todayIso) ? todayIso : calDate;
@@ -1826,6 +1899,7 @@
 
       } else {
         // Modo Novo Agendamento
+        populateUnitSelectOptions();
         recurrenceBox.classList.remove('hidden');
         document.getElementById('inputRecurrenceType').value = 'none';
         document.getElementById('recurrencePeriodBox').classList.add('hidden');
@@ -1918,7 +1992,16 @@
       const recurrenceType = document.getElementById('inputRecurrenceType').value;
       const recurrencePeriod = document.getElementById('inputRecurrenceCount').value;
 
-      // Verifica feriado na data inicial
+      const professor = document.getElementById('inputProf').value.trim();
+      const sala = document.getElementById('inputSala').value;
+      const turma = document.getElementById('inputTurma').value;
+
+      if (!sala || !turma) {
+        alert("Selecione a Sala de Aula e a Turma disponíveis na lista.");
+        return;
+      }
+
+      // Verifica feriado / recesso / fim de semana bloqueado na data inicial
       const baseHoliday = getHolidayInfo(baseDate);
       if (!STATE.isAdmin && baseHoliday) {
         alert(`Não é possível agendar em ${new Date(baseDate + 'T00:00:00').toLocaleDateString('pt-BR')} pois é ${baseHoliday.type} (${baseHoliday.name}).`);
@@ -1936,9 +2019,6 @@
         return;
       }
 
-      const professor = document.getElementById('inputProf').value.trim();
-      const sala = document.getElementById('inputSala').value.trim();
-      const turma = document.getElementById('inputTurma').value.trim();
       const pinRaw = document.getElementById('inputPin').value.trim();
 
       let pinHash = "";
@@ -1963,7 +2043,6 @@
         targetDates = generateRecurrenceDates(baseDate, recurrenceType, recurrencePeriod);
       }
 
-      // Separa datas válidas, feriados pulados e datas com conflito de estoque
       const currentStock = getCurrentStock();
       const validDates = [];
       const conflictDates = [];
@@ -1971,7 +2050,7 @@
       targetDates.forEach(dateStr => {
         const hol = getHolidayInfo(dateStr);
         if (hol && dateStr !== baseDate) {
-          // Pula feriados futuros automaticamente na recorrência
+          // Pula dias bloqueados futuros automaticamente na recorrência
           return;
         }
         const { maxUsed, isValidTime } = getPeakUsageInInterval(dateStr, startTime, endTime, editId);
@@ -1987,14 +2066,12 @@
         }
       });
 
-      // Se for agendamento único e houver conflito
       if (targetDates.length === 1 && conflictDates.length > 0) {
         const deviceLabel = STATE.deviceType === 'tablet' ? 'Tablets' : 'Chromebooks';
         alert(`Não há ${deviceLabel} suficientes na data ${conflictDates[0].formatted} (restam ${conflictDates[0].available}).`);
         return;
       }
 
-      // Se for recorrência e houver conflito em alguma(s) data(s), abre o modal de feedback de conflito
       if (targetDates.length > 1 && conflictDates.length > 0) {
         pendingPartialRecurrencePayload = {
           validDates,
@@ -2010,7 +2087,6 @@
         return;
       }
 
-      // Se não houve conflito, salva diretamente
       commitBookingsToDatabase(validDates, {
         editId,
         existingCheck,
@@ -2147,7 +2223,6 @@
       STATE.selectedBookingId = null;
     }
 
-    // Duplica o agendamento selecionado sem precisar pedir PIN
     function handleDuplicateFromDetails() {
       const booking = STATE.allReservations.find(r => r.id === STATE.selectedBookingId);
       if (!booking) return;
@@ -2230,7 +2305,6 @@
           .map(r => r.id);
       }
 
-      // Marca como excluído no histórico permanente
       toDeleteIds.forEach(delId => {
         const item = STATE.allReservations.find(r => r.id === delId);
         if (item) recordHistoryEntry(delId, item, 'deleted');
@@ -2836,7 +2910,6 @@
         }
       }
 
-      // Faixa desfocada até o segundo atual + Linha vermelha alinhada
       if (isToday) {
         const startMinutes = START_HOUR * 60;
         const endMinutes = END_HOUR * 60;
@@ -2934,7 +3007,7 @@
       return results.map(r => ({ ...r, totalColumns: totalCols }));
     }
 
-    // Visão Semanal
+    // Visão Semanal (inclui Sábado e Domingo se não estiverem bloqueados)
     function renderWeekGrid(container) {
       const base = new Date(STATE.currentDate.getFullYear(), STATE.currentDate.getMonth(), STATE.currentDate.getDate());
       const dayOfWeek = base.getDay();
@@ -2942,8 +3015,10 @@
       const monday = new Date(base);
       monday.setDate(base.getDate() + distanceToMon);
 
+      // Mostra Seg a Sex sempre, e adiciona Sáb / Dom caso o Admin não os tenha bloqueado
+      const totalDaysToShow = (!STATE.weekendBlock?.saturday || !STATE.weekendBlock?.sunday) ? 7 : 5;
       const weekDates = [];
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < totalDaysToShow; i++) {
         const d = new Date(monday);
         d.setDate(monday.getDate() + i);
         weekDates.push(d);
@@ -2952,11 +3027,13 @@
       const now = new Date();
       const todayIso = formatDateIso(now);
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const gridColsClass = totalDaysToShow === 7 ? 'grid-cols-7' : 'grid-cols-5';
+      const minWidthClass = totalDaysToShow === 7 ? 'min-w-[820px]' : 'min-w-[650px]';
 
       let html = `
         <div class="flex-1 flex flex-col h-full overflow-x-auto">
-          <div class="min-w-[650px] flex-1 flex flex-col">
-            <div class="grid grid-cols-5 bg-slate-50 border-b border-slate-200 shrink-0 text-center py-2 font-bold text-xs text-slate-700">
+          <div class="${minWidthClass} flex-1 flex flex-col">
+            <div class="grid ${gridColsClass} bg-slate-50 border-b border-slate-200 shrink-0 text-center py-2 font-bold text-xs text-slate-700">
       `;
 
       weekDates.forEach(d => {
@@ -2972,7 +3049,7 @@
         `;
       });
 
-      html += `</div><div class="flex-1 grid grid-cols-5 divide-x divide-slate-200 overflow-y-auto p-2 gap-2 bg-slate-100/50">`;
+      html += `</div><div class="flex-1 grid ${gridColsClass} divide-x divide-slate-200 overflow-y-auto p-2 gap-2 bg-slate-100/50">`;
 
       const emoji = STATE.deviceType === 'tablet' ? '📱' : '💻';
       weekDates.forEach(d => {
