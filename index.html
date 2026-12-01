@@ -303,12 +303,12 @@
           <div class="flex items-center justify-between">
             <label id="pinLabel" class="block text-xs font-bold text-slate-700">PIN de Segurança (4 dígitos) *</label>
             <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <i class="fa-solid fa-shield-halved"></i> PBKDF2 + Salt
+              <i class="fa-solid fa-shield-halved"></i> PBKDF2 + Servidor
             </span>
           </div>
-          <p id="pinHelperText" class="text-[10px] text-slate-500">Necessário apenas se precisar editar ou cancelar depois. Protegido com 100.000 ciclos PBKDF2 e sal exclusivo.</p>
+          <p id="pinHelperText" class="text-[10px] text-slate-500">Necessário apenas se precisar editar ou cancelar depois. Validado diretamente no servidor com limite de tentativas.</p>
           <div class="flex items-center gap-3">
-            <input type="password" id="inputPin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required placeholder="••••" class="w-28 px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-center font-bold tracking-widest focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <input type="password" id="inputPin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="new-password" required placeholder="••••" class="w-28 px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-center font-bold tracking-widest focus:ring-2 focus:ring-blue-500 focus:outline-none">
             <label id="rememberPinBox" class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
               <input type="checkbox" id="chkRememberPinDevice" checked class="rounded text-blue-600 focus:ring-blue-500">
               <span>Lembrar neste navegador</span>
@@ -469,19 +469,19 @@
             Entre com o e-mail e a senha do administrador cadastrados no Firebase Authentication.
           </p>
         </div>
-        <div class="max-w-xs mx-auto space-y-2.5 text-left">
+        <form id="formAdminLogin" class="max-w-xs mx-auto space-y-2.5 text-left">
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">E-mail do Administrador</label>
-            <input type="email" id="inputAdminEmail" placeholder="admin@escola.com.br" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
+            <input type="email" id="inputAdminEmail" autocomplete="username" required placeholder="admin@escola.com.br" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
           </div>
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Senha</label>
-            <input type="password" id="inputAdminPassword" placeholder="••••••••" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:outline-none">
+            <input type="password" id="inputAdminPassword" autocomplete="current-password" required placeholder="••••••••" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:outline-none">
           </div>
-          <button id="btnLoginAdmin" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow transition">
+          <button type="submit" id="btnLoginAdmin" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow transition">
             Entrar no Painel
           </button>
-        </div>
+        </form>
       </div>
 
       <!-- Conteúdo Interno do Painel Admin -->
@@ -616,10 +616,10 @@
               <p class="text-[11px] text-slate-500">
                 Sua conta administrativa é protegida diretamente pelo Firebase Authentication. Digite uma nova senha (mínimo 6 caracteres) para atualizá-la agora:
               </p>
-              <div class="flex items-center gap-3 pt-1">
-                <input type="password" id="inputNewAdminPass" placeholder="Nova Senha (mín. 6 caracteres)" class="w-56 px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold">
-                <button id="btnSaveAdminPass" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition">Atualizar Senha</button>
-              </div>
+              <form id="formChangeAdminPass" class="flex items-center gap-3 pt-1">
+                <input type="password" id="inputNewAdminPass" autocomplete="new-password" placeholder="Nova Senha (mín. 6 caracteres)" class="w-56 px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold">
+                <button type="submit" id="btnSaveAdminPass" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition">Atualizar Senha</button>
+              </form>
             </div>
           </div>
 
@@ -835,7 +835,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 9. LÓGICA JAVASCRIPT COMPLETA E COMENTADA POR MÓDULOS                 -->
+  <!-- 9. LÓGICA JAVASCRIPT COMPLETA E INTEGRADA COM SERVIDOR WORKER         -->
   <!-- ===================================================================== -->
   <script>
     // =========================================================================
@@ -871,31 +871,6 @@
       return Array.from(new Uint8Array(derivedBits)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    // Compatibilidade retroativa para reservas antigas (SHA-256 simples)
-    async function legacySha256(text) {
-      if (!text) return "";
-      const encoder = new TextEncoder();
-      const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(text));
-      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    async function verifyBookingPin(booking, enteredPin) {
-      if (!enteredPin) return false;
-      if (booking.pinSalt && booking.pinHash) {
-        const derived = await derivePinHashPBKDF2(enteredPin, booking.pinSalt);
-        return derived === booking.pinHash;
-      }
-      if (booking.pinHash) {
-        const legacyHash = await legacySha256(enteredPin);
-        return legacyHash === booking.pinHash;
-      }
-      if (booking.pin) {
-        return enteredPin === booking.pin;
-      }
-      return false;
-    }
-
-    // Armazenamento local opcional de PINs criados neste navegador (comodidade ao professor)
     function saveRememberedPinLocally(bookingId, pin) {
       try {
         const map = JSON.parse(localStorage.getItem('chromebook_saved_pins') || '{}');
@@ -959,6 +934,7 @@
     let pendingCancelBookingId = null;
     let editingAdminBookingId = null;
     let pendingPartialRecurrencePayload = null;
+    let verifiedPinForSession = null;
 
     const PROFESSOR_BLUE_PALETTE = [
       { bg: 'bg-blue-600',   border: 'border-blue-700' },
@@ -1099,7 +1075,6 @@
           firebase.initializeApp(config);
         }
 
-        // Observa o estado de autenticação (Anônimo para visitantes ou E-mail/Senha para Admin)
         firebase.auth().onAuthStateChanged((user) => {
           if (user) {
             STATE.isAdmin = !user.isAnonymous && !!user.email;
@@ -1230,7 +1205,9 @@
             createdAt: new Date().toISOString()
           };
           STATE.historyLogs.push(entry);
-          if (STATE.dbConnected && historyRef) historyRef.child(r.id).set(entry);
+          if (STATE.dbConnected && historyRef) {
+            historyRef.child(r.id).set(entry).catch(() => {});
+          }
           changed = true;
         }
       });
@@ -1253,7 +1230,9 @@
       else STATE.historyLogs.push(entry);
 
       localStorage.setItem('chromebook_history_logs', JSON.stringify(STATE.historyLogs));
-      if (STATE.dbConnected && historyRef) historyRef.child(id).set(entry);
+      if (STATE.dbConnected && historyRef) {
+        historyRef.child(id).set(entry).catch(() => {});
+      }
     }
 
     // =========================================================================
@@ -1482,12 +1461,9 @@
       // Painel Admin via Firebase Auth
       document.getElementById('btnOpenAdmin').addEventListener('click', openAdminModal);
       document.getElementById('btnCloseAdmin').addEventListener('click', closeAdminModal);
-      document.getElementById('btnLoginAdmin').addEventListener('click', performAdminLogin);
-      document.getElementById('inputAdminPassword').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          performAdminLogin();
-        }
+      document.getElementById('formAdminLogin').addEventListener('submit', (e) => {
+        e.preventDefault();
+        performAdminLogin();
       });
       document.getElementById('btnLogoutAdmin').addEventListener('click', performAdminLogout);
       document.getElementById('tabAdminConfig').addEventListener('click', () => switchAdminTab('config'));
@@ -1566,7 +1542,8 @@
       });
 
       // Alterar Senha do Admin diretamente no Firebase Authentication
-      document.getElementById('btnSaveAdminPass').addEventListener('click', async () => {
+      document.getElementById('formChangeAdminPass').addEventListener('submit', async (e) => {
+        e.preventDefault();
         const pass = document.getElementById('inputNewAdminPass').value.trim();
         if (pass.length < 6) {
           alert("A nova senha deve ter no mínimo 6 caracteres.");
@@ -1619,9 +1596,9 @@
       });
 
       // Cancelamento
-      document.getElementById('btnCancelSingleOnly').addEventListener('click', () => {
+      document.getElementById('btnCancelSingleOnly').addEventListener('click', async () => {
         if (pendingCancelBookingId) {
-          deleteBookingData(pendingCancelBookingId, 'single');
+          await deleteBookingData(pendingCancelBookingId, 'single');
           closeCancelModal();
           closeDetailsModal();
           if (STATE.isAdmin) {
@@ -1631,9 +1608,9 @@
         }
       });
 
-      document.getElementById('btnCancelFutureSeries').addEventListener('click', () => {
+      document.getElementById('btnCancelFutureSeries').addEventListener('click', async () => {
         if (pendingCancelBookingId) {
-          deleteBookingData(pendingCancelBookingId, 'future');
+          await deleteBookingData(pendingCancelBookingId, 'future');
           closeCancelModal();
           closeDetailsModal();
           if (STATE.isAdmin) {
@@ -1977,7 +1954,7 @@
         inputPinEl.value = "";
         inputPinEl.required = false;
         pinLabelEl.innerText = "PIN de Segurança (Protegido)";
-        pinHelperEl.innerText = "Por segurança, o PIN original é mantido bloqueado. Deixe em branco.";
+        pinHelperEl.innerText = "Por segurança, o PIN original é mantido bloqueado no servidor. Deixe em branco.";
         recurrenceBox.classList.add('hidden');
 
       } else if (bookingToDuplicate) {
@@ -2026,7 +2003,7 @@
         inputPinEl.value = "";
         inputPinEl.required = true;
         pinLabelEl.innerText = "PIN de Segurança (4 dígitos) *";
-        pinHelperEl.innerText = "Necessário para editar ou cancelar depois. Protegido com 100.000 ciclos PBKDF2 e sal exclusivo.";
+        pinHelperEl.innerText = "Necessário apenas se precisar editar ou cancelar depois. Validado diretamente no servidor.";
       }
 
       document.getElementById('modalBooking').classList.remove('hidden');
@@ -2125,7 +2102,6 @@
       }
 
       const pinRaw = document.getElementById('inputPin').value.trim();
-
       let pinHash = "";
       let pinSalt = "";
 
@@ -2195,7 +2171,7 @@
         return;
       }
 
-      commitBookingsToDatabase(validDates, {
+      await commitBookingsToDatabase(validDates, {
         editId,
         existingCheck,
         professor,
@@ -2237,13 +2213,13 @@
       pendingPartialRecurrencePayload = null;
     }
 
-    function confirmPartialRecurrence() {
+    async function confirmPartialRecurrence() {
       if (!pendingPartialRecurrencePayload || pendingPartialRecurrencePayload.validDates.length === 0) {
         closeConflictModal();
         return;
       }
       const p = pendingPartialRecurrencePayload;
-      commitBookingsToDatabase(p.validDates, {
+      await commitBookingsToDatabase(p.validDates, {
         editId: null,
         existingCheck: null,
         professor: p.professor,
@@ -2259,11 +2235,45 @@
       closeConflictModal();
     }
 
-    function commitBookingsToDatabase(datesList, data) {
+    async function commitBookingsToDatabase(datesList, data) {
       const { editId, existingCheck, professor, sala, turma, startTime, endTime, quantity, pinHash, pinSalt, pinRawToRemember } = data;
       const groupId = editId
         ? (existingCheck ? (existingCheck.groupId || null) : null)
         : (datesList.length > 1 ? 'group-' + Date.now() : null);
+
+      // Edição via Servidor (Cloudflare Worker) quando não for Admin
+      if (editId && !STATE.isAdmin) {
+        try {
+          const resp = await fetch('/api/edit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: editId,
+              pin: verifiedPinForSession,
+              updates: {
+                professor,
+                sala,
+                turma,
+                date: datesList[0],
+                startTime,
+                endTime,
+                quantity
+              }
+            })
+          });
+          const resData = await resp.json();
+          if (!resp.ok) {
+            alert(resData.error || "Não foi possível atualizar a reserva.");
+            return;
+          }
+          verifiedPinForSession = null;
+          showToast("Agendamento atualizado com segurança!");
+          closeBookingModal();
+        } catch (e) {
+          alert("Erro de rede ao salvar alteração.");
+        }
+        return;
+      }
 
       datesList.forEach(dateStr => {
         const bookingData = {
@@ -2283,14 +2293,8 @@
         if (STATE.dbConnected && dbRef) {
           if (editId) {
             dbRef.child(editId).update(bookingData)
-              .then(() => {
-                recordHistoryEntry(editId, bookingData, 'active');
-                if (pinRawToRemember) saveRememberedPinLocally(editId, pinRawToRemember);
-              })
-              .catch((err) => {
-                console.error("Erro ao atualizar reserva:", err);
-                showToast("Erro ao salvar alteração no Firebase.", false);
-              });
+              .then(() => recordHistoryEntry(editId, bookingData, 'active'))
+              .catch(() => showToast("Erro ao atualizar reserva no Firebase.", false));
           } else {
             const newRef = dbRef.push();
             newRef.set(bookingData)
@@ -2298,10 +2302,7 @@
                 recordHistoryEntry(newRef.key, bookingData, 'active');
                 if (pinRawToRemember) saveRememberedPinLocally(newRef.key, pinRawToRemember);
               })
-              .catch((err) => {
-                console.error("Erro ao gravar reserva:", err);
-                showToast("Erro ao gravar no Firebase. Verifique as regras.", false);
-              });
+              .catch(() => showToast("Erro ao gravar no Firebase. Verifique as regras.", false));
           }
         } else {
           if (editId) {
@@ -2327,7 +2328,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 11: DETALHES, DUPLICAR, EDITAR E CANCELAR RESERVAS
+    // MÓDULO 11: DETALHES, DUPLICAR, EDITAR E CANCELAR (VALIDAÇÃO NO WORKER)
     // =========================================================================
     function openDetailsModal(bookingId) {
       const booking = STATE.allReservations.find(r => r.id === bookingId);
@@ -2359,6 +2360,7 @@
       if (!booking) return;
 
       if (STATE.isAdmin) {
+        verifiedPinForSession = null;
         closeDetailsModal();
         openBookingModal(null, null, booking);
         return;
@@ -2368,13 +2370,23 @@
       const userPin = prompt("Digite o PIN de 4 dígitos cadastrado nesta reserva:", remembered);
       if (!userPin) return;
 
-      const isValid = await verifyBookingPin(booking, userPin.trim());
-      if (isValid) {
-        saveRememberedPinLocally(booking.id, userPin.trim());
+      try {
+        const resp = await fetch('/api/verify-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: booking.id, pin: userPin.trim() })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert(data.error || "PIN incorreto!");
+          return;
+        }
+        verifiedPinForSession = userPin.trim();
+        saveRememberedPinLocally(booking.id, verifiedPinForSession);
         closeDetailsModal();
         openBookingModal(null, null, booking);
-      } else {
-        alert("PIN incorreto!");
+      } catch (e) {
+        alert("Erro de conexão ao validar PIN no servidor.");
       }
     }
 
@@ -2383,6 +2395,7 @@
       if (!booking) return;
 
       if (STATE.isAdmin) {
+        verifiedPinForSession = null;
         openCancelModal(booking.id);
         return;
       }
@@ -2391,11 +2404,21 @@
       const userPin = prompt("Para cancelar, digite o PIN de 4 dígitos desta reserva:", remembered);
       if (!userPin) return;
 
-      const isValid = await verifyBookingPin(booking, userPin.trim());
-      if (isValid) {
+      try {
+        const resp = await fetch('/api/verify-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: booking.id, pin: userPin.trim() })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert(data.error || "PIN incorreto!");
+          return;
+        }
+        verifiedPinForSession = userPin.trim();
         openCancelModal(booking.id);
-      } else {
-        alert("PIN incorreto!");
+      } catch (e) {
+        alert("Erro de conexão ao validar PIN no servidor.");
       }
     }
 
@@ -2421,10 +2444,32 @@
       pendingCancelBookingId = null;
     }
 
-    function deleteBookingData(id, scope = 'single') {
+    async function deleteBookingData(id, scope = 'single') {
       const targetBooking = STATE.allReservations.find(r => r.id === id);
       if (!targetBooking) return;
 
+      // Exclusão via Servidor (Cloudflare Worker) quando não for Admin
+      if (!STATE.isAdmin) {
+        try {
+          const resp = await fetch('/api/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, pin: verifiedPinForSession, scope })
+          });
+          const resData = await resp.json();
+          if (!resp.ok) {
+            alert(resData.error || "Não foi possível cancelar a reserva.");
+            return;
+          }
+          verifiedPinForSession = null;
+          showToast(`${resData.deletedCount || 1} reserva(s) cancelada(s) com segurança!`);
+        } catch (e) {
+          alert("Erro de rede ao cancelar reserva.");
+        }
+        return;
+      }
+
+      // Exclusão direta pelo Admin autenticado
       let toDeleteIds = [id];
       if (scope === 'future' && targetBooking.groupId) {
         toDeleteIds = STATE.allReservations
