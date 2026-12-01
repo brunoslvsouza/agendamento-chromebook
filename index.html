@@ -14,6 +14,10 @@
   <!-- SDKs do Firebase -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+  <!-- Código do Claude -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  
   <!-- ARQUIVO DE CONEXÃO SEPARADO DO FIREBASE -->
   <script src="firebase-config.js"></script>
   <style>
@@ -1019,7 +1023,7 @@
       }, 30000);
     });
 
-    function initFirebase() {
+        function initFirebase() {
       let config = window.firebaseConfig || {};
       const savedConfig = localStorage.getItem('chromebook_fb_config');
       if (savedConfig) {
@@ -1031,96 +1035,113 @@
         } catch (e) {}
       }
 
-      if (config.databaseURL && config.databaseURL.trim() !== "") {
-        try {
-          if (!firebase.apps.length) {
-            firebase.initializeApp(config);
-          }
-          dbRef = firebase.database().ref('reservations');
-          historyRef = firebase.database().ref('history_logs');
-          settingsRef = firebase.database().ref('settings');
+      if (!config.databaseURL || config.databaseURL.trim() === "") {
+        updateStatusBadge(false);
+        return;
+      }
 
-          firebase.database().ref('.info/connected').on('value', (snap) => {
-            const isOnline = snap.val() === true;
-            STATE.dbConnected = isOnline;
-            updateStatusBadge(isOnline);
-          });
-
-          dbRef.on('value', (snapshot) => {
-            const data = snapshot.val();
-            STATE.allReservations = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
-            syncActiveToHistoryLogs();
-            updateDeviceUI();
-            if (STATE.isAdmin) {
-              renderAdminBookingsTable();
-              renderAdminHistoryPanel();
-            }
-          });
-
-          historyRef.on('value', (snapshot) => {
-            const data = snapshot.val();
-            if (data) {
-              STATE.historyLogs = Object.keys(data).map(key => ({ id: key, ...data[key] }));
-              localStorage.setItem('chromebook_history_logs', JSON.stringify(STATE.historyLogs));
-              if (STATE.isAdmin) renderAdminHistoryPanel();
-            }
-          });
-
-          settingsRef.on('value', (snapshot) => {
-            const settings = snapshot.val();
-            if (settings) {
-              if (settings.branding) {
-                STATE.branding = settings.branding;
-                localStorage.setItem('chromebook_branding', JSON.stringify(settings.branding));
-                applyBranding(settings.branding);
-              }
-              if (settings.totalStockChromebook !== undefined) {
-                STATE.totalStockChromebook = settings.totalStockChromebook;
-                localStorage.setItem('stock_chromebook', settings.totalStockChromebook);
-              }
-              if (settings.totalStockTablet !== undefined) {
-                STATE.totalStockTablet = settings.totalStockTablet;
-                localStorage.setItem('stock_tablet', settings.totalStockTablet);
-              }
-              if (settings.adminPasswordHash) {
-                STATE.adminPasswordHash = settings.adminPasswordHash;
-                localStorage.setItem('chromebook_admin_hash', settings.adminPasswordHash);
-              }
-              if (settings.unitsData) {
-                STATE.unitsData = {
-                  unit1: { salas: settings.unitsData.unit1?.salas || [], turmas: settings.unitsData.unit1?.turmas || [] },
-                  unit2: { salas: settings.unitsData.unit2?.salas || [], turmas: settings.unitsData.unit2?.turmas || [] }
-                };
-                localStorage.setItem('chromebook_units_data', JSON.stringify(STATE.unitsData));
-                if (STATE.isAdmin) renderAdminUnitsLists();
-              }
-              if (settings.customHolidays !== undefined) {
-                STATE.customHolidays = settings.customHolidays || [];
-                localStorage.setItem('chromebook_custom_holidays', JSON.stringify(STATE.customHolidays));
-                if (STATE.isAdmin) renderAdminHolidaysTables();
-                renderCurrentView();
-              }
-              if (settings.weekendBlock !== undefined) {
-                STATE.weekendBlock = {
-                  saturday: !!settings.weekendBlock.saturday,
-                  sunday: !!settings.weekendBlock.sunday
-                };
-                localStorage.setItem('chromebook_weekend_block', JSON.stringify(STATE.weekendBlock));
-                if (STATE.isAdmin) renderAdminHolidaysTables();
-                renderCurrentView();
-              }
-              document.getElementById('displayTotalStock').innerText = getCurrentStock();
-              updateLiveUsageStats();
-            }
-          });
-        } catch (e) {
-          console.error("Erro no Firebase:", e);
-          updateStatusBadge(false);
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(config);
         }
-      } else {
+
+        // Login anônimo: necessário antes de ler/gravar (as regras vão exigir auth)
+        firebase.auth().signInAnonymously().catch((e) => {
+          console.error("Falha no login anônimo:", e);
+          updateStatusBadge(false);
+          showToast("Não autenticou no Firebase. Verifique se a Autenticação Anônima está ligada.", false);
+        });
+
+        // Só conecta no banco depois que o login anônimo der certo
+        firebase.auth().onAuthStateChanged((user) => {
+          if (user && !dbRef) conectarBanco_();
+        });
+      } catch (e) {
+        console.error("Erro no Firebase:", e);
         updateStatusBadge(false);
       }
     }
+
+    function conectarBanco_() {
+      dbRef = firebase.database().ref('reservations');
+      historyRef = firebase.database().ref('history_logs');
+      settingsRef = firebase.database().ref('settings');
+
+      firebase.database().ref('.info/connected').on('value', (snap) => {
+        const isOnline = snap.val() === true;
+        STATE.dbConnected = isOnline;
+        updateStatusBadge(isOnline);
+      });
+
+      dbRef.on('value', (snapshot) => {
+        const data = snapshot.val();
+        STATE.allReservations = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
+        syncActiveToHistoryLogs();
+        updateDeviceUI();
+        if (STATE.isAdmin) {
+          renderAdminBookingsTable();
+          renderAdminHistoryPanel();
+        }
+      });
+
+      historyRef.on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          STATE.historyLogs = Object.keys(data).map(key => ({ id: key, ...data[key] }));
+          localStorage.setItem('chromebook_history_logs', JSON.stringify(STATE.historyLogs));
+          if (STATE.isAdmin) renderAdminHistoryPanel();
+        }
+      });
+
+      settingsRef.on('value', (snapshot) => {
+        const settings = snapshot.val();
+        if (settings) {
+          if (settings.branding) {
+            STATE.branding = settings.branding;
+            localStorage.setItem('chromebook_branding', JSON.stringify(settings.branding));
+            applyBranding(settings.branding);
+          }
+          if (settings.totalStockChromebook !== undefined) {
+            STATE.totalStockChromebook = settings.totalStockChromebook;
+            localStorage.setItem('stock_chromebook', settings.totalStockChromebook);
+          }
+          if (settings.totalStockTablet !== undefined) {
+            STATE.totalStockTablet = settings.totalStockTablet;
+            localStorage.setItem('stock_tablet', settings.totalStockTablet);
+          }
+          if (settings.adminPasswordHash) {
+            STATE.adminPasswordHash = settings.adminPasswordHash;
+            localStorage.setItem('chromebook_admin_hash', settings.adminPasswordHash);
+          }
+          if (settings.unitsData) {
+            STATE.unitsData = {
+              unit1: { salas: settings.unitsData.unit1?.salas || [], turmas: settings.unitsData.unit1?.turmas || [] },
+              unit2: { salas: settings.unitsData.unit2?.salas || [], turmas: settings.unitsData.unit2?.turmas || [] }
+            };
+            localStorage.setItem('chromebook_units_data', JSON.stringify(STATE.unitsData));
+            if (STATE.isAdmin) renderAdminUnitsLists();
+          }
+          if (settings.customHolidays !== undefined) {
+            STATE.customHolidays = settings.customHolidays || [];
+            localStorage.setItem('chromebook_custom_holidays', JSON.stringify(STATE.customHolidays));
+            if (STATE.isAdmin) renderAdminHolidaysTables();
+            renderCurrentView();
+          }
+          if (settings.weekendBlock !== undefined) {
+            STATE.weekendBlock = {
+              saturday: !!settings.weekendBlock.saturday,
+              sunday: !!settings.weekendBlock.sunday
+            };
+            localStorage.setItem('chromebook_weekend_block', JSON.stringify(STATE.weekendBlock));
+            if (STATE.isAdmin) renderAdminHolidaysTables();
+            renderCurrentView();
+          }
+          document.getElementById('displayTotalStock').innerText = getCurrentStock();
+          updateLiveUsageStats();
+        }
+      });
+    }
+
 
     // =========================================================================
     // MÓDULO 4: HISTÓRICO PERMANENTE (ESPELHAMENTO DE ATIVOS E EXCLUÍDOS)
