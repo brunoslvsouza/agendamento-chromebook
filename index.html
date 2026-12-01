@@ -11,13 +11,10 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-  <!-- SDKs do Firebase -->
+  <!-- SDKs do Firebase (App, Auth e Realtime Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-
-  <!-- Código do Claude -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-  
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
   <!-- ARQUIVO DE CONEXÃO SEPARADO DO FIREBASE -->
   <script src="firebase-config.js"></script>
   <style>
@@ -29,7 +26,6 @@
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 
-    /* Estilo visual desfocado/bloqueado para horários passados */
     .past-slot {
       background-color: rgba(241, 245, 249, 0.85);
       background-image: repeating-linear-gradient(
@@ -43,7 +39,6 @@
       cursor: not-allowed !important;
     }
 
-    /* Estilo visual para dias bloqueados (Feriados, Recessos, Emendas e Fins de Semana) */
     .holiday-slot {
       background-color: rgba(254, 242, 242, 0.75);
       background-image: repeating-linear-gradient(
@@ -56,7 +51,6 @@
       cursor: not-allowed !important;
     }
 
-    /* Desfoque visual para cartões de agendamentos já encerrados */
     .past-event-card {
       opacity: 0.48;
       filter: blur(0.6px) grayscale(35%);
@@ -81,7 +75,6 @@
   <!-- 2. CABEÇALHO SUPERIOR (TOP BAR / HEADER)                               -->
   <!-- ===================================================================== -->
   <header class="bg-white border-b border-slate-200 px-3 py-2.5 md:px-6 md:py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0 shadow-sm z-20">
-    <!-- Logo da Escola e Seletor de Equipamento / Unidade -->
     <div class="flex items-center justify-between">
       <div class="flex items-center space-x-2.5">
         <div id="logoContainer" class="bg-blue-600 text-white p-2 rounded-xl shadow-md flex items-center justify-center overflow-hidden w-10 h-10 shrink-0">
@@ -89,7 +82,6 @@
           <img id="headerLogoImg" src="" alt="Logo Escola" class="w-full h-full object-cover hidden">
         </div>
         <div>
-          <!-- Seletor de Equipamento vinculado às Unidades (Chromebook = Unidade 1 | Tablet = Unidade 2) -->
           <div class="flex items-center gap-2">
             <i id="headerDeviceIcon" class="fa-solid fa-laptop text-blue-600 text-base"></i>
             <select id="deviceTypeSelect" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 font-extrabold text-sm md:text-base rounded-lg px-2 py-0.5 focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer transition">
@@ -101,7 +93,6 @@
         </div>
       </div>
 
-      <!-- Botões Mobile -->
       <div class="flex items-center gap-1.5 sm:hidden">
         <button id="btnToggleSidebar" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition flex items-center gap-1">
           <i class="fa-solid fa-chart-pie text-blue-600"></i> Resumo
@@ -112,7 +103,6 @@
       </div>
     </div>
 
-    <!-- Navegação de Data (Hoje / Anterior / Próximo) -->
     <div class="flex items-center justify-between sm:justify-center space-x-1 sm:space-x-2 py-1 sm:py-0 border-y sm:border-y-0 border-slate-100">
       <button id="btnToday" class="px-2.5 py-1 md:px-3.5 md:py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">Hoje</button>
       <div class="flex items-center">
@@ -122,10 +112,8 @@
       </div>
     </div>
 
-    <!-- Controles da Visão, Status da Nuvem e Botões Principais -->
     <div class="flex items-center justify-between sm:justify-end space-x-2">
-      <!-- Indicador Discreto de Conexão com o Banco -->
-      <span id="dbStatusIndicator" class="flex items-center justify-center w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-600 shrink-0 select-none" title="Sem conexão com o banco de dados (Modo Local)">
+      <span id="dbStatusIndicator" class="flex items-center justify-center w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-600 shrink-0 select-none" title="Conectando ao banco de dados...">
         <span class="relative inline-flex items-center justify-center">
           <i class="fa-solid fa-cloud text-sm"></i>
           <i class="fa-solid fa-slash text-sm absolute"></i>
@@ -156,7 +144,6 @@
   <!-- 3. LAYOUT PRINCIPAL (BARRA LATERAL + CALENDÁRIO)                      -->
   <!-- ===================================================================== -->
   <div class="flex flex-1 overflow-hidden relative">
-    <!-- Barra Lateral (Sidebar) -->
     <aside id="sidebar" class="absolute md:relative inset-y-0 left-0 w-72 bg-white border-r border-slate-200 p-4 md:p-5 flex flex-col justify-between shrink-0 overflow-y-auto z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shadow-xl md:shadow-none">
       <div class="space-y-4">
         <div class="flex items-center justify-between md:hidden pb-2 border-b border-slate-100">
@@ -164,13 +151,11 @@
           <button id="btnCloseSidebar" class="p-1 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-base"></i></button>
         </div>
 
-        <!-- Seletor Rápido de Data -->
         <div>
           <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Selecionar Data</label>
           <input type="date" id="miniDatePicker" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
         </div>
 
-        <!-- Indicador em Tempo Real (Em Uso Agora) -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase text-slate-500 flex items-center gap-1.5">
@@ -197,7 +182,6 @@
           </div>
         </div>
 
-        <!-- Campo de Busca -->
         <div>
           <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Buscar</label>
           <div class="relative">
@@ -235,7 +219,6 @@
           <input type="text" id="inputProf" required placeholder="Ex: Prof(a). Carlos Silva" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
         </div>
 
-        <!-- Campos de Sala e Turma exclusivamente selecionáveis (<select>) por Unidade -->
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -284,7 +267,6 @@
           <input type="number" id="inputQty" min="1" required placeholder="Ex: 25" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
         </div>
 
-        <!-- Opções de Recorrência -->
         <div id="recurrenceBox" class="bg-blue-50/60 border border-blue-200 p-3 rounded-xl space-y-2">
           <div class="flex items-center justify-between">
             <label class="block text-xs font-bold text-blue-900 uppercase">
@@ -316,11 +298,22 @@
           </p>
         </div>
 
-        <!-- PIN de Segurança -->
-        <div id="pinBox" class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <label id="pinLabel" class="block text-xs font-bold text-slate-700 mb-1">PIN de Segurança (4 dígitos) *</label>
-          <p id="pinHelperText" class="text-[10px] text-slate-500 mb-2">Será salvo de forma criptografada (SHA-256) para sua privacidade.</p>
-          <input type="password" id="inputPin" maxlength="4" pattern="[0-9]{4}" required placeholder="Ex: 1234" class="w-28 px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-center font-bold tracking-widest focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        <!-- PIN de Segurança com PBKDF2 + Salt -->
+        <div id="pinBox" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <label id="pinLabel" class="block text-xs font-bold text-slate-700">PIN de Segurança (4 dígitos) *</label>
+            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+              <i class="fa-solid fa-shield-halved"></i> PBKDF2 + Salt
+            </span>
+          </div>
+          <p id="pinHelperText" class="text-[10px] text-slate-500">Necessário apenas se precisar editar ou cancelar depois. Protegido com 100.000 ciclos PBKDF2 e sal exclusivo.</p>
+          <div class="flex items-center gap-3">
+            <input type="password" id="inputPin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required placeholder="••••" class="w-28 px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-center font-bold tracking-widest focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <label id="rememberPinBox" class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" id="chkRememberPinDevice" checked class="rounded text-blue-600 focus:ring-blue-500">
+              <span>Lembrar neste navegador</span>
+            </label>
+          </div>
         </div>
 
         <datalist id="timeList"></datalist>
@@ -349,7 +342,6 @@
           Algumas datas da sua repetição já atingiram o limite de equipamentos disponíveis. Veja o resumo abaixo:
         </p>
 
-        <!-- Lista de datas com conflito -->
         <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-1.5">
           <p class="font-bold text-rose-800 flex items-center gap-1.5">
             <i class="fa-solid fa-circle-xmark"></i> Datas indisponíveis (<span id="conflictBlockedCount">0</span>):
@@ -357,7 +349,6 @@
           <ul id="conflictBlockedList" class="list-disc pl-5 text-rose-700 space-y-0.5 max-h-28 overflow-y-auto"></ul>
         </div>
 
-        <!-- Lista de datas livres -->
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
           <p class="font-bold text-emerald-800 flex items-center gap-1.5">
             <i class="fa-solid fa-circle-check"></i> Datas livres que podem ser agendadas (<span id="conflictValidCount">0</span>):
@@ -411,7 +402,6 @@
           </div>
         </div>
 
-        <!-- Botões: Cancelar, Duplicar e Editar -->
         <div class="pt-2 grid grid-cols-3 gap-2">
           <button id="btnDeleteDetail" class="px-2.5 py-2 border border-rose-300 text-rose-600 hover:bg-rose-50 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1">
             <i class="fa-solid fa-trash-can"></i> Cancelar
@@ -456,7 +446,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 8. MODAL PAINEL DO ADMINISTRADOR                                      -->
+  <!-- 8. MODAL PAINEL DO ADMINISTRADOR (AUTENTICAÇÃO REAL FIREBASE)         -->
   <!-- ===================================================================== -->
   <div id="modalAdmin" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 hidden p-3 sm:p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
@@ -468,18 +458,29 @@
         <button id="btnCloseAdmin" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
-      <!-- Tela de Login Admin -->
+      <!-- Tela de Login Admin via Firebase Authentication -->
       <div id="adminAuthBox" class="p-8 text-center space-y-4">
         <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-xl">
           <i class="fa-solid fa-lock"></i>
         </div>
         <div>
-          <h4 class="font-bold text-slate-800 text-base">Acesso Restrito</h4>
-          <p class="text-xs text-slate-500">Digite a senha de administrador e pressione Enter para gerenciar o sistema.</p>
+          <h4 class="font-bold text-slate-800 text-base">Acesso Administrativo Autenticado</h4>
+          <p class="text-xs text-slate-500 max-w-sm mx-auto mt-1">
+            Entre com o e-mail e a senha do administrador cadastrados no Firebase Authentication.
+          </p>
         </div>
-        <div class="max-w-xs mx-auto space-y-2">
-          <input type="password" id="inputAdminPassword" placeholder="Senha do Admin" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm text-center font-bold focus:ring-2 focus:ring-amber-500 focus:outline-none">
-          <button id="btnLoginAdmin" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow transition">Entrar no Painel</button>
+        <div class="max-w-xs mx-auto space-y-2.5 text-left">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">E-mail do Administrador</label>
+            <input type="email" id="inputAdminEmail" placeholder="admin@escola.com.br" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Senha</label>
+            <input type="password" id="inputAdminPassword" placeholder="••••••••" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-bold focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          </div>
+          <button id="btnLoginAdmin" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow transition">
+            Entrar no Painel
+          </button>
         </div>
       </div>
 
@@ -500,8 +501,6 @@
         <div class="p-6 overflow-y-auto space-y-6 flex-1">
           <!-- ABA 1: CONFIGURAÇÕES, UNIDADES (SALAS/TURMAS) E BRANDING -->
           <div id="panelAdminConfig" class="space-y-5">
-
-            <!-- CADASTRO DE SALAS E TURMAS POR UNIDADE -->
             <div class="bg-indigo-50/60 p-4 rounded-xl border border-indigo-200 space-y-4">
               <div>
                 <h5 class="font-bold text-xs text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
@@ -513,12 +512,10 @@
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <!-- UNIDADE 1 (CHROMEBOOKS) -->
                 <div class="bg-white p-3.5 rounded-xl border border-indigo-200 space-y-3">
                   <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span class="font-extrabold text-indigo-900">💻 Unidade 1 (Chromebooks)</span>
                   </div>
-                  <!-- Salas Unidade 1 -->
                   <div class="space-y-1.5">
                     <label class="block font-bold text-slate-700">Salas da Unidade 1:</label>
                     <div class="flex gap-1.5">
@@ -527,7 +524,6 @@
                     </div>
                     <div id="listSalasU1" class="flex flex-wrap gap-1.5 pt-1"></div>
                   </div>
-                  <!-- Turmas Unidade 1 -->
                   <div class="space-y-1.5 pt-2 border-t border-slate-100">
                     <label class="block font-bold text-slate-700">Turmas da Unidade 1:</label>
                     <div class="flex gap-1.5">
@@ -538,12 +534,10 @@
                   </div>
                 </div>
 
-                <!-- UNIDADE 2 (TABLETS) -->
                 <div class="bg-white p-3.5 rounded-xl border border-indigo-200 space-y-3">
                   <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span class="font-extrabold text-indigo-900">📱 Unidade 2 (Tablets)</span>
                   </div>
-                  <!-- Salas Unidade 2 -->
                   <div class="space-y-1.5">
                     <label class="block font-bold text-slate-700">Salas da Unidade 2:</label>
                     <div class="flex gap-1.5">
@@ -552,7 +546,6 @@
                     </div>
                     <div id="listSalasU2" class="flex flex-wrap gap-1.5 pt-1"></div>
                   </div>
-                  <!-- Turmas Unidade 2 -->
                   <div class="space-y-1.5 pt-2 border-t border-slate-100">
                     <label class="block font-bold text-slate-700">Turmas da Unidade 2:</label>
                     <div class="flex gap-1.5">
@@ -565,7 +558,6 @@
               </div>
             </div>
 
-            <!-- ESTOQUE DE EQUIPAMENTOS -->
             <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <h5 class="font-bold text-xs text-slate-700 uppercase tracking-wider">Estoque Total de Equipamentos</h5>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -586,7 +578,6 @@
               </div>
             </div>
 
-            <!-- PERSONALIZAÇÃO DE IMAGENS E TEXTOS -->
             <div class="bg-blue-50/50 p-4 rounded-xl border border-blue-200 space-y-3">
               <h5 class="font-bold text-xs text-blue-900 uppercase tracking-wider">Personalização do Site e Imagens</h5>
               <div class="space-y-3 text-xs">
@@ -618,11 +609,15 @@
               </div>
             </div>
 
-            <!-- ALTERAR SENHA DO ADMIN -->
-            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-              <h5 class="font-bold text-xs text-slate-700 uppercase tracking-wider">Alterar Senha do Admin (Criptografada em SHA-256)</h5>
-              <div class="flex items-center gap-3">
-                <input type="password" id="inputNewAdminPass" placeholder="Nova Senha Admin" class="w-48 px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold">
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+              <h5 class="font-bold text-xs text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-key text-amber-600"></i> Alterar Senha do Administrador
+              </h5>
+              <p class="text-[11px] text-slate-500">
+                Sua conta administrativa é protegida diretamente pelo Firebase Authentication. Digite uma nova senha (mínimo 6 caracteres) para atualizá-la agora:
+              </p>
+              <div class="flex items-center gap-3 pt-1">
+                <input type="password" id="inputNewAdminPass" placeholder="Nova Senha (mín. 6 caracteres)" class="w-56 px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold">
                 <button id="btnSaveAdminPass" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition">Atualizar Senha</button>
               </div>
             </div>
@@ -630,8 +625,6 @@
 
           <!-- ABA 2: FERIADOS NACIONAIS, RECESSOS E BLOQUEIO DE FINS DE SEMANA -->
           <div id="panelAdminHolidays" class="hidden space-y-5">
-
-            <!-- Bloqueio de Sábados e Domingos -->
             <div class="bg-amber-50/80 p-4 rounded-xl border border-amber-200 space-y-3">
               <h5 class="font-bold text-xs text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
                 <i class="fa-solid fa-calendar-week text-amber-600"></i> Bloqueio de Fins de Semana
@@ -651,7 +644,6 @@
               </div>
             </div>
 
-            <!-- Adicionar Recesso / Emenda Manual -->
             <div class="bg-rose-50/70 p-4 rounded-xl border border-rose-200 space-y-3">
               <h5 class="font-bold text-xs text-rose-900 uppercase tracking-wider flex items-center gap-1.5">
                 <i class="fa-solid fa-calendar-plus text-rose-600"></i> Cadastrar Recesso, Emenda ou Dia Sem Aula
@@ -668,7 +660,6 @@
               </div>
             </div>
 
-            <!-- Lista de Recessos Personalizados -->
             <div class="space-y-2">
               <h6 class="font-bold text-xs text-slate-700 uppercase">Recessos e Emendas Cadastrados Manualmente</h6>
               <div class="border border-slate-200 rounded-xl overflow-hidden">
@@ -685,7 +676,6 @@
               </div>
             </div>
 
-            <!-- Lista de Feriados Nacionais do Ano Atual -->
             <div class="space-y-2">
               <h6 class="font-bold text-xs text-slate-700 uppercase">Feriados Nacionais Sincronizados (<span id="currentYearLabel"></span>)</h6>
               <div class="border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto">
@@ -834,7 +824,10 @@
         </div>
 
         <div class="bg-slate-100 px-6 py-3 border-t border-slate-200 flex justify-between items-center shrink-0">
-          <span class="text-xs text-slate-500 font-semibold">Sessão Admin Ativa</span>
+          <span class="text-xs text-slate-500 font-semibold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Sessão Admin Autenticada: <strong id="loggedAdminEmailLabel" class="text-slate-700">---</strong>
+          </span>
           <button id="btnLogoutAdmin" class="text-xs text-rose-600 hover:text-rose-800 font-bold">Sair do Modo Admin</button>
         </div>
       </div>
@@ -846,31 +839,92 @@
   <!-- ===================================================================== -->
   <script>
     // =========================================================================
-    // MÓDULO 1: CRIPTOGRAFIA SHA-256 E ESTADO GLOBAL DA APLICAÇÃO
+    // MÓDULO 1: CRIPTOGRAFIA PBKDF2 + SALT EXCLUSIVO (100.000 ITERAÇÕES)
     // =========================================================================
-    async function hashText(text) {
-      if (!text) return "";
-      const encoder = new TextEncoder();
-      const data = encoder.encode(text);
-      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join("");
+    function generateRandomSaltHex(byteLength = 16) {
+      const array = new Uint8Array(byteLength);
+      crypto.getRandomValues(array);
+      return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    // Hash padrão inicial ('admin123')
-    const DEFAULT_ADMIN_HASH = '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9';
+    async function derivePinHashPBKDF2(pin, saltHex) {
+      if (!pin || !saltHex) return "";
+      const encoder = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        encoder.encode(pin),
+        { name: "PBKDF2" },
+        false,
+        ["deriveBits"]
+      );
+      const saltBytes = new Uint8Array(saltHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+      const derivedBits = await crypto.subtle.deriveBits(
+        {
+          name: "PBKDF2",
+          salt: saltBytes,
+          iterations: 100000,
+          hash: "SHA-256"
+        },
+        keyMaterial,
+        256
+      );
+      return Array.from(new Uint8Array(derivedBits)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
 
-    // Estrutura padrão de Salas e Turmas por Unidade
+    // Compatibilidade retroativa para reservas antigas (SHA-256 simples)
+    async function legacySha256(text) {
+      if (!text) return "";
+      const encoder = new TextEncoder();
+      const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(text));
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function verifyBookingPin(booking, enteredPin) {
+      if (!enteredPin) return false;
+      if (booking.pinSalt && booking.pinHash) {
+        const derived = await derivePinHashPBKDF2(enteredPin, booking.pinSalt);
+        return derived === booking.pinHash;
+      }
+      if (booking.pinHash) {
+        const legacyHash = await legacySha256(enteredPin);
+        return legacyHash === booking.pinHash;
+      }
+      if (booking.pin) {
+        return enteredPin === booking.pin;
+      }
+      return false;
+    }
+
+    // Armazenamento local opcional de PINs criados neste navegador (comodidade ao professor)
+    function saveRememberedPinLocally(bookingId, pin) {
+      try {
+        const map = JSON.parse(localStorage.getItem('chromebook_saved_pins') || '{}');
+        map[bookingId] = pin;
+        localStorage.setItem('chromebook_saved_pins', JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function getRememberedPinLocally(bookingId) {
+      try {
+        const map = JSON.parse(localStorage.getItem('chromebook_saved_pins') || '{}');
+        return map[bookingId] || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO 2: ESTADO GLOBAL DA APLICAÇÃO
+    // =========================================================================
     const DEFAULT_UNITS_DATA = {
-      unit1: { salas: [], turmas: [] }, // Chromebook -> Unidade 1
-      unit2: { salas: [], turmas: [] }  // Tablet -> Unidade 2
+      unit1: { salas: [], turmas: [] },
+      unit2: { salas: [], turmas: [] }
     };
 
     const STATE = {
       deviceType: localStorage.getItem('chromebook_device_type') || 'chromebook',
       totalStockChromebook: parseInt(localStorage.getItem('stock_chromebook')) || 50,
       totalStockTablet: parseInt(localStorage.getItem('stock_tablet')) || 30,
-      adminPasswordHash: localStorage.getItem('chromebook_admin_hash') || DEFAULT_ADMIN_HASH,
       branding: JSON.parse(localStorage.getItem('chromebook_branding')) || {
         logoUrl: "",
         faviconUrl: "",
@@ -884,15 +938,17 @@
         sunday: false
       },
       isAdmin: false,
+      adminEmail: "",
       allReservations: [],
       historyLogs: JSON.parse(localStorage.getItem('chromebook_history_logs')) || [],
       reservations: [],
       currentDate: new Date(),
       currentView: 'day',
-      weekSubView: localStorage.getItem('chromebook_week_subview') || 'classic', // 'classic' (Google Agenda) ou 'list' (Colunas de Cartões)
+      weekSubView: localStorage.getItem('chromebook_week_subview') || 'classic',
       filterQuery: "",
       selectedBookingId: null,
-      dbConnected: false
+      dbConnected: false,
+      dbListenersAttached: false
     };
 
     const START_HOUR = 7;
@@ -904,7 +960,6 @@
     let editingAdminBookingId = null;
     let pendingPartialRecurrencePayload = null;
 
-    // Paleta de tons de azul/índigo/ciano para alternância visual por professor
     const PROFESSOR_BLUE_PALETTE = [
       { bg: 'bg-blue-600',   border: 'border-blue-700' },
       { bg: 'bg-sky-600',    border: 'border-sky-700' },
@@ -927,7 +982,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 2: FERIADOS NACIONAIS, RECESSOS E BLOQUEIO DE FINS DE SEMANA
+    // MÓDULO 3: FERIADOS NACIONAIS, RECESSOS E BLOQUEIO DE FINS DE SEMANA
     // =========================================================================
     function getEasterDate(year) {
       const a = year % 19;
@@ -997,7 +1052,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 3: INICIALIZAÇÃO E SINCRONIZAÇÃO COM O FIREBASE
+    // MÓDULO 4: INICIALIZAÇÃO E AUTENTICAÇÃO REAL NO FIREBASE
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
       applyBranding(STATE.branding);
@@ -1012,7 +1067,6 @@
         updateDeviceUI();
       }
 
-      // Atualiza o uso em tempo real e a linha do tempo a cada 30 segundos
       setInterval(() => {
         updateLiveUsageStats();
         if (STATE.currentView === 'day' && formatDateIso(STATE.currentDate) === formatDateIso(new Date())) {
@@ -1023,7 +1077,7 @@
       }, 30000);
     });
 
-        function initFirebase() {
+    function initFirebase() {
       let config = window.firebaseConfig || {};
       const savedConfig = localStorage.getItem('chromebook_fb_config');
       if (savedConfig) {
@@ -1045,24 +1099,37 @@
           firebase.initializeApp(config);
         }
 
-        // Login anônimo: necessário antes de ler/gravar (as regras vão exigir auth)
-        firebase.auth().signInAnonymously().catch((e) => {
-          console.error("Falha no login anônimo:", e);
-          updateStatusBadge(false);
-          showToast("Não autenticou no Firebase. Verifique se a Autenticação Anônima está ligada.", false);
-        });
-
-        // Só conecta no banco depois que o login anônimo der certo
+        // Observa o estado de autenticação (Anônimo para visitantes ou E-mail/Senha para Admin)
         firebase.auth().onAuthStateChanged((user) => {
-          if (user && !dbRef) conectarBanco_();
+          if (user) {
+            STATE.isAdmin = !user.isAnonymous && !!user.email;
+            STATE.adminEmail = user.email || "";
+
+            if (!STATE.dbListenersAttached) {
+              STATE.dbListenersAttached = true;
+              attachDatabaseListeners();
+            }
+            if (STATE.isAdmin) {
+              const label = document.getElementById('loggedAdminEmailLabel');
+              if (label) label.innerText = STATE.adminEmail;
+            }
+          } else {
+            STATE.isAdmin = false;
+            STATE.adminEmail = "";
+            firebase.auth().signInAnonymously().catch((err) => {
+              console.error("Erro no login anônimo:", err);
+              updateStatusBadge(false);
+              showToast("Erro ao autenticar no Firebase. Verifique o console.", false);
+            });
+          }
         });
       } catch (e) {
-        console.error("Erro no Firebase:", e);
+        console.error("Erro ao inicializar Firebase:", e);
         updateStatusBadge(false);
       }
     }
 
-    function conectarBanco_() {
+    function attachDatabaseListeners() {
       dbRef = firebase.database().ref('reservations');
       historyRef = firebase.database().ref('history_logs');
       settingsRef = firebase.database().ref('settings');
@@ -1082,6 +1149,9 @@
           renderAdminBookingsTable();
           renderAdminHistoryPanel();
         }
+      }, (error) => {
+        console.error("Erro de permissão/leitura em reservations:", error);
+        updateStatusBadge(false);
       });
 
       historyRef.on('value', (snapshot) => {
@@ -1108,10 +1178,6 @@
           if (settings.totalStockTablet !== undefined) {
             STATE.totalStockTablet = settings.totalStockTablet;
             localStorage.setItem('stock_tablet', settings.totalStockTablet);
-          }
-          if (settings.adminPasswordHash) {
-            STATE.adminPasswordHash = settings.adminPasswordHash;
-            localStorage.setItem('chromebook_admin_hash', settings.adminPasswordHash);
           }
           if (settings.unitsData) {
             STATE.unitsData = {
@@ -1142,9 +1208,8 @@
       });
     }
 
-
     // =========================================================================
-    // MÓDULO 4: HISTÓRICO PERMANENTE (ESPELHAMENTO DE ATIVOS E EXCLUÍDOS)
+    // MÓDULO 5: HISTÓRICO PERMANENTE
     // =========================================================================
     function syncActiveToHistoryLogs() {
       let changed = false;
@@ -1174,9 +1239,10 @@
 
     function recordHistoryEntry(id, data, status = 'active') {
       const existingIdx = STATE.historyLogs.findIndex(h => h.id === id);
+      const { pinHash, pinSalt, pin, ...safeData } = data;
       const entry = {
         ...(existingIdx !== -1 ? STATE.historyLogs[existingIdx] : {}),
-        ...data,
+        ...safeData,
         id,
         status,
         updatedAt: new Date().toISOString()
@@ -1191,7 +1257,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 5: INTERFACE DO USUÁRIO, UNIDADES (SELECTS) E STATUS DE CONEXÃO
+    // MÓDULO 6: INTERFACE DO USUÁRIO, UNIDADES (SELECTS) E STATUS DE CONEXÃO
     // =========================================================================
     function getCurrentStock() {
       return STATE.deviceType === 'tablet' ? STATE.totalStockTablet : STATE.totalStockChromebook;
@@ -1308,14 +1374,14 @@
       if (connected) {
         if (indicator) {
           indicator.className = "flex items-center justify-center w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 shrink-0 select-none";
-          indicator.title = "Banco de dados conectado e sincronizado";
+          indicator.title = "Banco de dados conectado e protegido";
           indicator.innerHTML = `<i class="fa-solid fa-cloud text-sm"></i>`;
         }
-        if (adminStatus) adminStatus.innerText = "O sistema está perfeitamente conectado e sincronizando em tempo real com o Firebase!";
+        if (adminStatus) adminStatus.innerText = "O sistema está conectado, autenticado e sincronizando em tempo real com o Firebase!";
       } else {
         if (indicator) {
           indicator.className = "flex items-center justify-center w-8 h-8 rounded-full bg-rose-50 border border-rose-200 text-rose-600 shrink-0 select-none";
-          indicator.title = "Problema na conexão com o banco de dados (Modo Local)";
+          indicator.title = "Sem conexão com o banco de dados (Modo Local)";
           indicator.innerHTML = `
             <span class="relative inline-flex items-center justify-center">
               <i class="fa-solid fa-cloud text-sm"></i>
@@ -1323,7 +1389,7 @@
             </span>
           `;
         }
-        if (adminStatus) adminStatus.innerText = "Sem conexão com o banco de dados na nuvem. Verifique o arquivo firebase-config.js ou sua internet.";
+        if (adminStatus) adminStatus.innerText = "Sem conexão com o banco de dados na nuvem. Verifique as Regras ou o firebase-config.js.";
       }
     }
 
@@ -1351,7 +1417,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 6: CONFIGURAÇÃO DE EVENTOS (LISTENERS)
+    // MÓDULO 7: CONFIGURAÇÃO DE EVENTOS (LISTENERS)
     // =========================================================================
     function setupEventListeners() {
       document.getElementById('deviceTypeSelect').addEventListener('change', (e) => {
@@ -1413,7 +1479,7 @@
         renderCurrentView();
       });
 
-      // Painel Admin + Tecla Enter
+      // Painel Admin via Firebase Auth
       document.getElementById('btnOpenAdmin').addEventListener('click', openAdminModal);
       document.getElementById('btnCloseAdmin').addEventListener('click', closeAdminModal);
       document.getElementById('btnLoginAdmin').addEventListener('click', performAdminLogin);
@@ -1453,8 +1519,13 @@
         localStorage.setItem('chromebook_branding', JSON.stringify(branding));
         applyBranding(branding);
 
-        if (STATE.dbConnected && settingsRef) settingsRef.child('branding').set(branding);
-        showToast("Personalização salva com sucesso!");
+        if (STATE.dbConnected && settingsRef) {
+          settingsRef.child('branding').set(branding)
+            .then(() => showToast("Personalização salva com sucesso!"))
+            .catch(() => showToast("Permissão negada pelo Firebase. Verifique o UID do Admin nas Regras.", false));
+        } else {
+          showToast("Personalização salva localmente!");
+        }
       });
 
       // Estoque Chromebooks & Tablets
@@ -1463,9 +1534,14 @@
         if (val && val > 0) {
           STATE.totalStockChromebook = val;
           localStorage.setItem('stock_chromebook', val);
-          if (STATE.dbConnected && settingsRef) settingsRef.child('totalStockChromebook').set(val);
+          if (STATE.dbConnected && settingsRef) {
+            settingsRef.child('totalStockChromebook').set(val)
+              .then(() => showToast("Estoque de Chromebooks atualizado para " + val + "!"))
+              .catch(() => showToast("Permissão negada pelo Firebase.", false));
+          } else {
+            showToast("Estoque atualizado para " + val + "!");
+          }
           document.getElementById('displayTotalStock').innerText = getCurrentStock();
-          showToast("Estoque de Chromebooks atualizado para " + val + "!");
           renderCurrentView();
           updateLiveUsageStats();
         }
@@ -1476,26 +1552,41 @@
         if (val && val > 0) {
           STATE.totalStockTablet = val;
           localStorage.setItem('stock_tablet', val);
-          if (STATE.dbConnected && settingsRef) settingsRef.child('totalStockTablet').set(val);
+          if (STATE.dbConnected && settingsRef) {
+            settingsRef.child('totalStockTablet').set(val)
+              .then(() => showToast("Estoque de Tablets atualizado para " + val + "!"))
+              .catch(() => showToast("Permissão negada pelo Firebase.", false));
+          } else {
+            showToast("Estoque atualizado para " + val + "!");
+          }
           document.getElementById('displayTotalStock').innerText = getCurrentStock();
-          showToast("Estoque de Tablets atualizado para " + val + "!");
           renderCurrentView();
           updateLiveUsageStats();
         }
       });
 
-      // Senha do Admin
+      // Alterar Senha do Admin diretamente no Firebase Authentication
       document.getElementById('btnSaveAdminPass').addEventListener('click', async () => {
         const pass = document.getElementById('inputNewAdminPass').value.trim();
-        if (pass.length >= 4) {
-          const passHash = await hashText(pass);
-          STATE.adminPasswordHash = passHash;
-          localStorage.setItem('chromebook_admin_hash', passHash);
-          if (STATE.dbConnected && settingsRef) settingsRef.child('adminPasswordHash').set(passHash);
-          showToast("Senha do Admin criptografada e salva!");
+        if (pass.length < 6) {
+          alert("A nova senha deve ter no mínimo 6 caracteres.");
+          return;
+        }
+        const user = firebase.auth().currentUser;
+        if (!user || user.isAnonymous) {
+          alert("Você precisa estar autenticado como Administrador.");
+          return;
+        }
+        try {
+          await user.updatePassword(pass);
+          showToast("Senha do Administrador atualizada no Firebase!");
           document.getElementById('inputNewAdminPass').value = "";
-        } else {
-          alert("A senha deve ter no mínimo 4 caracteres.");
+        } catch (err) {
+          if (err.code === 'auth/requires-recent-login') {
+            alert("Por segurança, saia e entre novamente no painel Admin antes de trocar a senha.");
+          } else {
+            alert("Erro ao atualizar senha: " + err.message);
+          }
         }
       });
 
@@ -1575,7 +1666,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 7: GESTÃO DE UNIDADES (SALAS/TURMAS) E FERIADOS / FINS DE SEMANA
+    // MÓDULO 8: GESTÃO DE UNIDADES E FERIADOS / FINS DE SEMANA
     // =========================================================================
     function renderAdminUnitsLists() {
       const renderChips = (unitKey, field, containerId) => {
@@ -1627,9 +1718,12 @@
     function saveUnitsData() {
       localStorage.setItem('chromebook_units_data', JSON.stringify(STATE.unitsData));
       if (STATE.dbConnected && settingsRef) {
-        settingsRef.child('unitsData').set(STATE.unitsData);
+        settingsRef.child('unitsData').set(STATE.unitsData)
+          .then(() => showToast("Lista da unidade atualizada!"))
+          .catch(() => showToast("Erro de permissão no Firebase.", false));
+      } else {
+        showToast("Lista da unidade atualizada!");
       }
-      showToast("Lista da unidade atualizada!");
     }
 
     function saveWeekendSettings() {
@@ -1721,7 +1815,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 8: VALIDAÇÕES DE HORÁRIO, ESTOQUE E MODAL DE RESERVAS
+    // MÓDULO 9: VALIDAÇÕES DE HORÁRIO, ESTOQUE E MODAL DE RESERVAS
     // =========================================================================
     function isPastDateTime(dateStr, timeStr = null) {
       const now = new Date();
@@ -1882,8 +1976,8 @@
 
         inputPinEl.value = "";
         inputPinEl.required = false;
-        pinLabelEl.innerText = "Alterar PIN de Segurança (Opcional)";
-        pinHelperEl.innerText = "Deixe em branco para manter o PIN original ou digite 4 dígitos para substituí-lo.";
+        pinLabelEl.innerText = "PIN de Segurança (Protegido)";
+        pinHelperEl.innerText = "Por segurança, o PIN original é mantido bloqueado. Deixe em branco.";
         recurrenceBox.classList.add('hidden');
 
       } else if (bookingToDuplicate) {
@@ -1907,7 +2001,7 @@
         inputPinEl.value = "";
         inputPinEl.required = true;
         pinLabelEl.innerText = "PIN de Segurança (4 dígitos) *";
-        pinHelperEl.innerText = "Defina o PIN de 4 dígitos para esta nova reserva duplicada.";
+        pinHelperEl.innerText = "Defina um PIN de 4 dígitos para esta nova reserva duplicada.";
 
       } else {
         populateUnitSelectOptions();
@@ -1932,7 +2026,7 @@
         inputPinEl.value = "";
         inputPinEl.required = true;
         pinLabelEl.innerText = "PIN de Segurança (4 dígitos) *";
-        pinHelperEl.innerText = "Será salvo de forma criptografada (SHA-256) para sua privacidade.";
+        pinHelperEl.innerText = "Necessário para editar ou cancelar depois. Protegido com 100.000 ciclos PBKDF2 e sal exclusivo.";
       }
 
       document.getElementById('modalBooking').classList.remove('hidden');
@@ -1944,7 +2038,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 9: RECORRÊNCIA, FEEDBACK DE CONFLITO E SALVAMENTO
+    // MÓDULO 10: RECORRÊNCIA, FEEDBACK DE CONFLITO E SALVAMENTO PBKDF2
     // =========================================================================
     function generateRecurrenceDates(startDateStr, type, periodVal) {
       const dates = [];
@@ -2006,6 +2100,7 @@
       const professor = document.getElementById('inputProf').value.trim();
       const sala = document.getElementById('inputSala').value;
       const turma = document.getElementById('inputTurma').value;
+      const rememberPin = document.getElementById('chkRememberPinDevice')?.checked ?? true;
 
       if (!sala || !turma) {
         alert("Selecione a Sala de Aula e a Turma disponíveis na lista.");
@@ -2032,20 +2127,23 @@
       const pinRaw = document.getElementById('inputPin').value.trim();
 
       let pinHash = "";
+      let pinSalt = "";
+
       if (editId) {
-        if (pinRaw.length === 4) pinHash = await hashText(pinRaw);
-        else if (pinRaw.length > 0 && pinRaw.length < 4) {
-          alert("Se desejar alterar o PIN, digite exatamente 4 números.");
-          return;
+        if (pinRaw.length === 4 && STATE.isAdmin) {
+          pinSalt = generateRandomSaltHex(16);
+          pinHash = await derivePinHashPBKDF2(pinRaw, pinSalt);
         } else {
           pinHash = existingCheck ? (existingCheck.pinHash || "") : "";
+          pinSalt = existingCheck ? (existingCheck.pinSalt || "") : "";
         }
       } else {
-        if (pinRaw.length !== 4) {
-          alert("O PIN de segurança deve conter 4 dígitos numéricos.");
+        if (!/^\d{4}$/.test(pinRaw)) {
+          alert("O PIN de segurança deve conter exatamente 4 dígitos numéricos.");
           return;
         }
-        pinHash = await hashText(pinRaw);
+        pinSalt = generateRandomSaltHex(16);
+        pinHash = await derivePinHashPBKDF2(pinRaw, pinSalt);
       }
 
       let targetDates = [baseDate];
@@ -2059,9 +2157,8 @@
 
       targetDates.forEach(dateStr => {
         const hol = getHolidayInfo(dateStr);
-        if (hol && dateStr !== baseDate) {
-          return;
-        }
+        if (hol && dateStr !== baseDate) return;
+
         const { maxUsed, isValidTime } = getPeakUsageInInterval(dateStr, startTime, endTime, editId);
         const available = currentStock - maxUsed;
         if (!isValidTime || available < quantity) {
@@ -2090,7 +2187,9 @@
           startTime,
           endTime,
           quantity,
-          pinHash
+          pinHash,
+          pinSalt,
+          pinRaw: rememberPin ? pinRaw : ""
         };
         openConflictModal(conflictDates, validDates);
         return;
@@ -2099,14 +2198,15 @@
       commitBookingsToDatabase(validDates, {
         editId,
         existingCheck,
-        pinRaw,
         professor,
         sala,
         turma,
         startTime,
         endTime,
         quantity,
-        pinHash
+        pinHash,
+        pinSalt,
+        pinRawToRemember: rememberPin ? pinRaw : ""
       });
     }
 
@@ -2146,20 +2246,21 @@
       commitBookingsToDatabase(p.validDates, {
         editId: null,
         existingCheck: null,
-        pinRaw: "",
         professor: p.professor,
         sala: p.sala,
         turma: p.turma,
         startTime: p.startTime,
         endTime: p.endTime,
         quantity: p.quantity,
-        pinHash: p.pinHash
+        pinHash: p.pinHash,
+        pinSalt: p.pinSalt,
+        pinRawToRemember: p.pinRaw
       });
       closeConflictModal();
     }
 
     function commitBookingsToDatabase(datesList, data) {
-      const { editId, existingCheck, pinRaw, professor, sala, turma, startTime, endTime, quantity, pinHash } = data;
+      const { editId, existingCheck, professor, sala, turma, startTime, endTime, quantity, pinHash, pinSalt, pinRawToRemember } = data;
       const groupId = editId
         ? (existingCheck ? (existingCheck.groupId || null) : null)
         : (datesList.length > 1 ? 'group-' + Date.now() : null);
@@ -2174,31 +2275,45 @@
           endTime,
           quantity,
           pinHash,
+          pinSalt,
           groupId,
           deviceType: STATE.deviceType
         };
 
-        if (editId && !pinRaw && existingCheck && !existingCheck.pinHash && existingCheck.pin) {
-          bookingData.pin = existingCheck.pin;
-        }
-
         if (STATE.dbConnected && dbRef) {
           if (editId) {
-            dbRef.child(editId).update(bookingData);
-            recordHistoryEntry(editId, bookingData, 'active');
+            dbRef.child(editId).update(bookingData)
+              .then(() => {
+                recordHistoryEntry(editId, bookingData, 'active');
+                if (pinRawToRemember) saveRememberedPinLocally(editId, pinRawToRemember);
+              })
+              .catch((err) => {
+                console.error("Erro ao atualizar reserva:", err);
+                showToast("Erro ao salvar alteração no Firebase.", false);
+              });
           } else {
-            const newRef = dbRef.push(bookingData);
-            recordHistoryEntry(newRef.key, bookingData, 'active');
+            const newRef = dbRef.push();
+            newRef.set(bookingData)
+              .then(() => {
+                recordHistoryEntry(newRef.key, bookingData, 'active');
+                if (pinRawToRemember) saveRememberedPinLocally(newRef.key, pinRawToRemember);
+              })
+              .catch((err) => {
+                console.error("Erro ao gravar reserva:", err);
+                showToast("Erro ao gravar no Firebase. Verifique as regras.", false);
+              });
           }
         } else {
           if (editId) {
             const idx = STATE.allReservations.findIndex(r => r.id === editId);
             if (idx !== -1) STATE.allReservations[idx] = { id: editId, ...bookingData };
             recordHistoryEntry(editId, bookingData, 'active');
+            if (pinRawToRemember) saveRememberedPinLocally(editId, pinRawToRemember);
           } else {
             const newId = 'res-' + Date.now() + Math.random().toString(36).substr(2, 4);
             STATE.allReservations.push({ id: newId, ...bookingData });
             recordHistoryEntry(newId, bookingData, 'active');
+            if (pinRawToRemember) saveRememberedPinLocally(newId, pinRawToRemember);
           }
         }
       });
@@ -2212,7 +2327,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 10: DETALHES, DUPLICAR, EDITAR E CANCELAR RESERVAS
+    // MÓDULO 11: DETALHES, DUPLICAR, EDITAR E CANCELAR RESERVAS
     // =========================================================================
     function openDetailsModal(bookingId) {
       const booking = STATE.allReservations.find(r => r.id === bookingId);
@@ -2249,11 +2364,13 @@
         return;
       }
 
-      const userPin = prompt("Digite o PIN de 4 dígitos cadastrado nesta reserva:");
+      const remembered = getRememberedPinLocally(booking.id);
+      const userPin = prompt("Digite o PIN de 4 dígitos cadastrado nesta reserva:", remembered);
       if (!userPin) return;
-      const userPinHash = await hashText(userPin);
 
-      if ((booking.pinHash && userPinHash === booking.pinHash) || (booking.pin && userPin === booking.pin)) {
+      const isValid = await verifyBookingPin(booking, userPin.trim());
+      if (isValid) {
+        saveRememberedPinLocally(booking.id, userPin.trim());
         closeDetailsModal();
         openBookingModal(null, null, booking);
       } else {
@@ -2270,11 +2387,12 @@
         return;
       }
 
-      const userPin = prompt("Para cancelar, digite o PIN de 4 dígitos desta reserva:");
+      const remembered = getRememberedPinLocally(booking.id);
+      const userPin = prompt("Para cancelar, digite o PIN de 4 dígitos desta reserva:", remembered);
       if (!userPin) return;
-      const userPinHash = await hashText(userPin);
 
-      if ((booking.pinHash && userPinHash === booking.pinHash) || (booking.pin && userPin === booking.pin)) {
+      const isValid = await verifyBookingPin(booking, userPin.trim());
+      if (isValid) {
         openCancelModal(booking.id);
       } else {
         alert("PIN incorreto!");
@@ -2331,16 +2449,20 @@
     }
 
     // =========================================================================
-    // MÓDULO 11: PAINEL ADMINISTRATIVO, TABELAS E EXPORTAÇÃO EXCEL / PDF
+    // MÓDULO 12: PAINEL ADMINISTRATIVO (AUTENTICAÇÃO REAL VIA FIREBASE AUTH)
     // =========================================================================
     function openAdminModal() {
       document.getElementById('modalAdmin').classList.remove('hidden');
-      if (STATE.isAdmin) {
+      const user = firebase.auth ? firebase.auth().currentUser : null;
+      if (user && !user.isAnonymous && user.email) {
+        STATE.isAdmin = true;
+        STATE.adminEmail = user.email;
         showAdminContent();
       } else {
+        STATE.isAdmin = false;
         document.getElementById('adminAuthBox').classList.remove('hidden');
         document.getElementById('adminContentBox').classList.add('hidden');
-        setTimeout(() => document.getElementById('inputAdminPassword').focus(), 50);
+        setTimeout(() => document.getElementById('inputAdminEmail').focus(), 50);
       }
     }
 
@@ -2350,30 +2472,53 @@
     }
 
     async function performAdminLogin() {
+      const email = document.getElementById('inputAdminEmail').value.trim();
       const pass = document.getElementById('inputAdminPassword').value;
-      if (!pass) return;
-      const inputHash = await hashText(pass);
-      if (inputHash === STATE.adminPasswordHash) {
+      if (!email || !pass) {
+        alert("Informe o e-mail e a senha do administrador.");
+        return;
+      }
+
+      const btn = document.getElementById('btnLoginAdmin');
+      btn.disabled = true;
+      btn.innerText = "Autenticando...";
+
+      try {
+        const cred = await firebase.auth().signInWithEmailAndPassword(email, pass);
         STATE.isAdmin = true;
-        showAdminContent();
+        STATE.adminEmail = cred.user.email;
         document.getElementById('inputAdminPassword').value = "";
-      } else {
-        alert("Senha de Admin incorreta!");
+        showAdminContent();
+        renderCurrentView();
+        showToast("Autenticado como Administrador!");
+      } catch (err) {
+        console.error("Erro login admin:", err);
+        alert("Falha na autenticação: e-mail ou senha incorretos.");
         document.getElementById('inputAdminPassword').select();
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Entrar no Painel";
       }
     }
 
-    function performAdminLogout() {
+    async function performAdminLogout() {
       STATE.isAdmin = false;
+      STATE.adminEmail = "";
       editingAdminBookingId = null;
+      try {
+        await firebase.auth().signOut();
+        await firebase.auth().signInAnonymously();
+      } catch (e) {}
       document.getElementById('adminAuthBox').classList.remove('hidden');
       document.getElementById('adminContentBox').classList.add('hidden');
       renderCurrentView();
+      showToast("Sessão administrativa encerrada.");
     }
 
     function showAdminContent() {
       document.getElementById('adminAuthBox').classList.add('hidden');
       document.getElementById('adminContentBox').classList.remove('hidden');
+      document.getElementById('loggedAdminEmailLabel').innerText = STATE.adminEmail || "Admin";
       document.getElementById('inputAdminStockChromebook').value = STATE.totalStockChromebook;
       document.getElementById('inputAdminStockTablet').value = STATE.totalStockTablet;
       document.getElementById('inputAdminLogoUrl').value = STATE.branding.logoUrl || "";
@@ -2588,7 +2733,6 @@
       openCancelModal(id);
     }
 
-    // Relatórios e Exportação Excel/PDF
     function getFilteredHistoryRecords() {
       const filter = document.getElementById('historyFilterStatus')?.value || 'all';
       let logs = [...STATE.historyLogs];
@@ -2749,7 +2893,7 @@
     }
 
     // =========================================================================
-    // MÓDULO 12: RENDERIZAÇÃO DAS VISÕES (DIA, SEMANA [CLÁSSICO/LISTA], LISTA)
+    // MÓDULO 13: RENDERIZAÇÃO DAS VISÕES (DIA, SEMANA [CLÁSSICO/LISTA], LISTA)
     // =========================================================================
     function formatDateIso(dateObj) {
       const y = dateObj.getFullYear();
@@ -2782,7 +2926,6 @@
       });
     }
 
-    // Alterna o sub-modo da visão Semana ('classic' = Grade Google Agenda | 'list' = Colunas de Cartões)
     function setWeekSubView(mode) {
       STATE.weekSubView = mode;
       localStorage.setItem('chromebook_week_subview', mode);
@@ -2857,7 +3000,7 @@
       else if (STATE.currentView === 'list') renderListView(container, dateStr);
     }
 
-    // Visão Diária (Grade de Horas + Linha do Tempo + Cartões com Tons de Azul)
+    // Visão Diária
     function renderDayGrid(container, dateStr) {
       let filtered = STATE.reservations.filter(r => r.date === dateStr);
       if (STATE.filterQuery) {
@@ -3023,9 +3166,7 @@
       return results.map(r => ({ ...r, totalColumns: totalCols }));
     }
 
-    // =========================================================================
-    // VISÃO SEMANAL COM SELETOR DE MODO: CLÁSSICO (GOOGLE AGENDA) OU LISTA
-    // =========================================================================
+    // Visão Semanal (Clássico estilo Google Agenda ou Lista)
     function renderWeekGrid(container) {
       const base = new Date(STATE.currentDate.getFullYear(), STATE.currentDate.getMonth(), STATE.currentDate.getDate());
       const dayOfWeek = base.getDay();
@@ -3033,7 +3174,6 @@
       const monday = new Date(base);
       monday.setDate(base.getDate() + distanceToMon);
 
-      // Mostra Seg a Sex sempre, e adiciona Sáb / Dom caso o Admin não os tenha bloqueado
       const totalDaysToShow = (!STATE.weekendBlock?.saturday || !STATE.weekendBlock?.sunday) ? 7 : 5;
       const weekDates = [];
       for (let i = 0; i < totalDaysToShow; i++) {
@@ -3044,7 +3184,6 @@
 
       const isClassic = STATE.weekSubView === 'classic';
 
-      // Barra de controle do sub-modo da Semana (Clássico vs Lista)
       const subHeaderHtml = `
         <div class="bg-white border-b border-slate-200 px-3 md:px-6 py-2 flex items-center justify-between gap-2 shrink-0">
           <span class="text-[11px] md:text-xs font-bold text-slate-600 flex items-center gap-1.5">
@@ -3071,7 +3210,6 @@
       }
     }
 
-    // MODO SEMANA: CLÁSSICO (IGUAL GOOGLE AGENDA - GRADE HORÁRIA PROPORCIONAL)
     function renderWeekClassicGoogleStyle(container, weekDates, subHeaderHtml) {
       const now = new Date();
       const todayIso = formatDateIso(now);
@@ -3080,14 +3218,13 @@
       const gridColsClass = totalDays === 7 ? 'grid-cols-7' : 'grid-cols-5';
       const minWidthClass = totalDays === 7 ? 'min-w-[920px]' : 'min-w-[720px]';
       const emoji = STATE.deviceType === 'tablet' ? '📱' : '💻';
-      const totalGridHeightPx = (END_HOUR - START_HOUR) * 60; // 1 minuto = 1px
+      const totalGridHeightPx = (END_HOUR - START_HOUR) * 60;
 
       let html = `
         <div class="flex-1 flex flex-col h-full overflow-hidden">
           ${subHeaderHtml}
           <div class="flex-1 overflow-auto flex flex-col">
             <div class="${minWidthClass} flex-1 flex flex-col">
-              <!-- Cabeçalho dos dias da semana -->
               <div class="sticky top-0 z-30 flex bg-white border-b border-slate-200 shadow-xs">
                 <div class="w-12 md:w-14 bg-slate-50 border-r border-slate-200 shrink-0"></div>
                 <div class="flex-1 grid ${gridColsClass} divide-x divide-slate-200 text-center py-2">
@@ -3114,9 +3251,7 @@
                 </div>
               </div>
 
-              <!-- Corpo da Grade Horária Semanal (1 hora = 60px | 1 minuto = 1px) -->
               <div class="flex relative" style="height: ${totalGridHeightPx}px;">
-                <!-- Coluna de Horas (Esquerda) -->
                 <div class="w-12 md:w-14 bg-slate-50 border-r border-slate-200 shrink-0 text-slate-400 font-mono text-[10px] select-none">
       `;
 
@@ -3126,7 +3261,6 @@
 
       html += `</div><div class="flex-1 grid ${gridColsClass} divide-x divide-slate-200 relative bg-white">`;
 
-      // Renderiza cada coluna de dia da semana
       weekDates.forEach(d => {
         const dateStr = formatDateIso(d);
         const hol = getHolidayInfo(dateStr);
@@ -3144,7 +3278,6 @@
 
         html += `<div class="relative h-full ${isToday ? 'bg-blue-50/15' : ''}">`;
 
-        // Linhas das horas clicáveis / bloqueadas
         for (let h = START_HOUR; h < END_HOUR; h++) {
           const slotStartStr = `${String(h).padStart(2, '0')}:00`;
           const slotStartMin = h * 60;
@@ -3161,7 +3294,6 @@
           }
         }
 
-        // Linha vermelha do horário atual no dia de hoje (igual à imagem do Google Agenda)
         if (isToday) {
           const startMinutes = START_HOUR * 60;
           const endMinutes = END_HOUR * 60;
@@ -3182,7 +3314,6 @@
           }
         }
 
-        // Posicionamento dos blocos proporcionais ao tempo agendado + cascateamento na sobreposição
         const eventsWithPos = computeWeekGoogleOverlapLayout(dayBookings);
 
         eventsWithPos.forEach(item => {
@@ -3191,14 +3322,12 @@
           const endMin = timeToMinutes(r.endTime);
           const durationMin = Math.max(15, endMin - startMin);
 
-          // Altura exatamente proporcional aos minutos (1 minuto = 1px)
           const topPx = Math.max(0, ((startMin - START_HOUR * 60) / 60) * 60);
           const heightPx = Math.max(18, (durationMin / 60) * 60);
 
           const isEventPast = isPastDay || (isToday && endMin <= nowMinutes);
           const colorPair = getProfessorColorClasses(r.professor);
 
-          // Cascateamento visual inspirado no Google Agenda (desloca levemente para a direita quando sobreposto)
           const leftOffsetPct = item.leftPct;
           const widthPct = item.widthPct;
           const zIndexVal = 20 + item.column;
@@ -3238,7 +3367,6 @@
       container.innerHTML = html;
     }
 
-    // Calcula posição e largura estilo Google Agenda quando há eventos simultâneos no mesmo dia
     function computeWeekGoogleOverlapLayout(events) {
       if (!events || events.length === 0) return [];
       const sorted = [...events].sort((a, b) =>
@@ -3246,7 +3374,6 @@
         (timeToMinutes(b.endTime) - timeToMinutes(b.startTime)) - (timeToMinutes(a.endTime) - timeToMinutes(a.startTime))
       );
 
-      // Agrupa eventos que se sobrepõem em clusters
       const clusters = [];
       let currentCluster = [];
       let clusterEnd = -1;
@@ -3293,7 +3420,6 @@
           if (numCols === 1) {
             results.push({ event: item.event, column: 0, leftPct: 2, widthPct: 96 });
           } else {
-            // Cascata estilo Google Agenda: cada coluna avança uma fração e mantém largura legível
             const step = Math.min(28, 70 / numCols);
             const leftPct = 2 + (item.column * step);
             const widthPct = Math.max(32, 96 - leftPct);
@@ -3305,7 +3431,6 @@
       return results;
     }
 
-    // MODO SEMANA: LISTA (COLUNAS DE CARTÕES POR DIA)
     function renderWeekListColumnsStyle(container, weekDates, subHeaderHtml) {
       const now = new Date();
       const todayIso = formatDateIso(now);
@@ -3383,7 +3508,6 @@
       container.innerHTML = html;
     }
 
-    // Visão em Lista (Diária)
     function renderListView(container, dateStr) {
       let filtered = STATE.reservations.filter(r => r.date === dateStr);
       if (STATE.filterQuery) {
